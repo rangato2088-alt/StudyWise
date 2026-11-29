@@ -1,0 +1,378 @@
+
+{% extends "base.html" %}
+{% from "shared/planning_tools.html" import planning_tools %}
+
+{% block title %}
+Planning Period Overview | StudyWise
+{% endblock %}
+
+{% block content %}
+
+
+
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/planning.css') }}"
+>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/availability.css') }}"
+>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/planning_tools.css') }}">
+<div class="planning-container availability-page sw-planning-hub">
+
+    <!-- PAGE HEADER -->
+
+    <header class="availability-header">
+
+        <div>
+
+            <h1>Planning period overview</h1>
+
+            <p>
+                Manage your academic planning period.
+            </p>
+
+        </div>
+
+        <span class="availability-status">
+
+            {{ period.period_status | title }}
+
+        </span>
+
+    </header>
+
+
+    <a class="planning-back" href="{{ url_for('dashboard.index') }}">← Academic dashboard</a>
+
+    <section class="sw-tools-section" aria-labelledby="sw-tools-heading">
+        <h2 id="sw-tools-heading">Planning tools</h2>
+        {{ planning_tools(period) }}
+    </section>
+
+    <!-- PLANNING PERIOD INFORMATION -->
+
+    <section class="planning-card">
+
+        <h2>Planning period information</h2>
+
+        <div class="availability-capacity-grid">
+
+            <div>
+
+                <p>Start date</p>
+
+                <strong>
+
+                    {{ period.start_date.strftime('%d %B %Y') }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <p>End date</p>
+
+                <strong>
+
+                    {{ period.end_date.strftime('%d %B %Y') }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <p>Period type</p>
+
+                <strong>
+
+                    {% if period.length_kind == "7_DAYS" %}
+
+                        One week
+
+                    {% elif period.length_kind == "14_DAYS" %}
+
+                        Two weeks
+
+                    {% elif period.length_kind == "CALENDAR_MONTH" %}
+
+                        One calendar month
+
+                    {% else %}
+
+                        Custom period
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <p>Duration</p>
+
+                <strong>
+
+                    {{ period_days }} days
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ACTUAL CAPACITY ALLOCATION -->
+
+    <section class="planning-card availability-capacity">
+
+        <h2>Study capacity allocation</h2>
+
+        {% if capacity.availability_configured %}
+
+            {% if period.period_status == "CLOSED" %}
+
+                <p>Total historical available time</p>
+
+            {% else %}
+
+                <p>Remaining available time</p>
+
+            {% endif %}
+
+            <div class="availability-total">
+
+                {{ capacity.total_display }}
+
+            </div>
+
+        {% else %}
+
+            <p>
+
+                Availability not configured yet.
+
+            </p>
+
+            <p>
+
+                Add your study availability to calculate
+                your actual available hours and minutes.
+
+            </p>
+
+        {% endif %}
+
+
+        <!-- PURPLE AND GOLD ALLOCATION BAR -->
+
+        <div
+            class="availability-allocation-bar"
+            role="img"
+            aria-label="{{ capacity.normal_percent }} percent normal allocation and {{ capacity.reserve_percent }} percent reserve"
+        >
+
+            <div
+                class="availability-normal-bar"
+                data-percentage="{{ capacity.normal_percent }}"
+                style="background-color: #8956C9;"
+            ></div>
+
+            <div
+                class="availability-reserve-bar"
+                data-percentage="{{ capacity.reserve_percent }}"
+                style="background-color: #C5A05A;"
+            ></div>
+
+        </div>
+
+
+        <!-- NORMAL AND RESERVE CAPACITY -->
+
+        <div class="availability-capacity-grid">
+
+            <div class="availability-normal">
+
+                <h3>
+
+                    {{ capacity.normal_percent }}%
+                    Normal allocation
+
+                </h3>
+
+                {% if capacity.availability_configured %}
+
+                    <strong>
+
+                        {{ capacity.normal_display }}
+
+                    </strong>
+
+                {% else %}
+
+                    <strong>--</strong>
+
+                {% endif %}
+
+                <p>
+
+                    Study sessions and breaks
+
+                </p>
+
+            </div>
+
+            <div class="availability-reserve">
+
+                <h3>
+
+                    {{ capacity.reserve_percent }}%
+                    Reserve capacity
+
+                </h3>
+
+                {% if capacity.availability_configured %}
+
+                    <strong>
+
+                        {{ capacity.reserve_display }}
+
+                    </strong>
+
+                {% else %}
+
+                    <strong>--</strong>
+
+                {% endif %}
+
+                <p>
+
+                    Unexpected academic workload
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <p>
+
+            Overlapping availability is counted only once.
+
+            {% if period.period_status != "CLOSED" %}
+
+                Elapsed time is excluded from
+                remaining capacity.
+
+            {% endif %}
+
+        </p>
+
+    </section>
+
+
+    <!-- PLANNING ACTIONS -->
+
+    <section class="planning-card">
+
+        {% if period.period_status == "DRAFT" %}
+
+            <h2>Prepare your academic plan</h2>
+
+            <p>
+
+                Configure your study availability before
+                preparing your academic schedule.
+
+            </p>
+
+            <div class="availability-capacity-grid">
+
+                <div>
+
+                    <a
+                        href="{{ url_for('availability.index', period_id=period.period_id) }}"
+                        class="availability-back-link"
+                    >
+
+                        Manage study availability
+
+                    </a>
+
+                    <p>
+
+                        Add weekly or specific-date
+                        availability.
+
+                    </p>
+
+                </div>
+
+                <div>
+
+                    <a
+                        href="{{ url_for('planning.edit', period_id=period.period_id) }}"
+                        class="availability-back-link"
+                    >
+
+                        Edit planning period
+
+                    </a>
+
+                    <p>
+
+                        Change planning dates and
+                        capacity allocation.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <h2>Planning period availability</h2>
+
+            <a
+                href="{{ url_for('availability.index', period_id=period.period_id) }}"
+                class="availability-back-link"
+            >
+
+                View study availability
+
+            </a>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- BACK NAVIGATION -->
+
+    <a
+        href="{{ url_for('planning.index') }}"
+        class="availability-back-link"
+    >
+
+        Back to planning periods
+
+    </a>
+
+</div>
+
+<script
+    src="{{ url_for('static', filename='js/availability.js') }}"
+    defer
+></script>
+
+{% endblock %}

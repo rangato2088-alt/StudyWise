@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "shared/planning_tools.html" import tool_icon %}
+{% block title %}{{ title }} | StudyWise{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/planning.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/planning_tools.css') }}">
+<div class="planning-container sw-planning-hub">
+    <header class="planning-header sw-picker-header">
+        <span class="sw-tool-art sw-tool-{{ tool }}">{{ tool_icon(tool) }}</span>
+        <div><div class="planning-eyebrow">ACADEMIC PLANNING</div><h1>{{ title }}</h1><p>Choose the planning period you want to work with.</p></div>
+    </header>
+    {% if periods %}
+    <section class="planning-card" aria-labelledby="sw-select-heading">
+        <h2 id="sw-select-heading">Select a planning period</h2>
+        <div class="sw-period-picker">
+        {% for period in periods %}
+            <a class="sw-period-choice" href="{{ url_for(endpoint, period_id=period.period_id) }}"><span><strong>{{ period.start_date.strftime('%d %b %Y') }} – {{ period.end_date.strftime('%d %b %Y') }}</strong><small>{{ period.period_status | title }} · {{ period.allocation_percent }}% normal allocation</small></span><span aria-hidden="true">→</span></a>
+        {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <section class="planning-card planning-empty"><h2>No open planning period</h2><p>Create a planning period to use this tool.</p><a class="planning-button planning-primary" href="{{ url_for('planning.create') }}">Create planning period</a></section>
+    {% endif %}
+    {% if archived %}
+    <section class="planning-card"><h2>Closed planning periods</h2><p>View historical planning information.</p><div class="sw-period-picker">
+    {% for period in archived %}<a class="sw-period-choice" href="{{ url_for(endpoint, period_id=period.period_id) }}"><span><strong>{{ period.start_date.strftime('%d %b %Y') }} – {{ period.end_date.strftime('%d %b %Y') }}</strong><small>Closed</small></span><span aria-hidden="true">→</span></a>{% endfor %}
+    </div></section>
+    {% endif %}
+    <a class="planning-back" href="{{ url_for('planning.index') }}">← All planning periods</a>
+</div>
+{% endblock %}

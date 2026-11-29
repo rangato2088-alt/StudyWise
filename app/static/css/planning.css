@@ -1,0 +1,445 @@
+
+/* ========================================
+   STUDYWISE PLANNING THEME
+======================================== */
+
+.planning-container {
+    --plan-bg: #f7f5fc;
+    --plan-card: #ffffff;
+    --plan-text: #211936;
+    --plan-muted: #716982;
+    --plan-border: #e5dff0;
+    --plan-primary: #713db5;
+    --plan-selected: #f1eaff;
+    --plan-gold: #c5a05a;
+    --plan-shadow: rgba(62, 35, 100, 0.08);
+
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+    color: var(--plan-text);
+}
+
+/* DARK MODE */
+
+[data-theme="dark"] .planning-container,
+.dark .planning-container,
+.dark-mode .planning-container {
+    --plan-bg: #10101d;
+    --plan-card: #1c1c30;
+    --plan-text: #f5f1ff;
+    --plan-muted: #aaa3bd;
+    --plan-border: #38344b;
+    --plan-primary: #c4a5fa;
+    --plan-selected: #35254f;
+    --plan-gold: #e8c77d;
+    --plan-shadow: rgba(0, 0, 0, 0.2);
+}
+
+/* HEADER */
+
+.planning-header {
+    margin-bottom: 32px;
+}
+
+.planning-eyebrow {
+    color: var(--plan-primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.planning-header h1 {
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+    margin: 0 0 12px;
+    color: var(--plan-text);
+}
+
+.planning-container p {
+    color: var(--plan-muted);
+    line-height: 1.7;
+}
+
+.planning-header p {
+    margin-bottom: 24px;
+    max-width: 650px;
+}
+
+/* CARDS */
+
+.planning-card {
+    background: var(--plan-card);
+    border: 1px solid var(--plan-border);
+    border-radius: 22px;
+    padding: 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 35px var(--plan-shadow);
+    animation: planning-enter 0.4s ease both;
+}
+
+.planning-card h2,
+.planning-card h3 {
+    color: var(--plan-text);
+    margin-top: 0;
+}
+
+.planning-card h2 {
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.planning-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 260px), 1fr)
+    );
+    gap: 20px;
+}
+
+.planning-section {
+    margin-top: 32px;
+}
+
+.planning-empty {
+    text-align: center;
+    padding: 48px 24px;
+}
+
+.planning-empty-icon {
+    font-size: 45px;
+    margin-bottom: 20px;
+}
+
+/* BUTTONS */
+
+.planning-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.planning-primary {
+    background: linear-gradient(
+        135deg,
+        #713db5,
+        #8956c9
+    );
+    color: #ffffff;
+    box-shadow: 0 5px 15px rgba(113, 61, 181, 0.2);
+}
+
+.planning-primary:hover {
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(113, 61, 181, 0.3);
+}
+
+.planning-secondary {
+    background: var(--plan-selected);
+    color: var(--plan-primary);
+    border-color: var(--plan-border);
+}
+
+.planning-back {
+    display: inline-block;
+    margin: 16px 0;
+    color: var(--plan-primary);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.planning-back:hover {
+    text-decoration: underline;
+}
+
+/* PERIOD STATUS */
+
+.planning-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    margin-bottom: 16px;
+}
+
+.status-draft {
+    background: #e8e3f2;
+    color: #655378;
+}
+
+.status-active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-closed {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* PERIOD SELECTION OPTIONS */
+
+.planning-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 22px 0;
+}
+
+.planning-option {
+    position: relative;
+    cursor: pointer;
+}
+
+.planning-option input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.planning-option-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 80px;
+    padding: 18px;
+    border: 2px solid var(--plan-border);
+    background: var(--plan-card);
+    border-radius: 14px;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.planning-option-body strong {
+    color: var(--plan-text);
+    font-size: 16px;
+}
+
+.planning-option-body small {
+    color: var(--plan-muted);
+    font-size: 12px;
+}
+
+.planning-option input:checked
++ .planning-option-body {
+    border-color: var(--plan-primary);
+    background: var(--plan-selected);
+}
+
+.planning-option input:checked
++ .planning-option-body strong {
+    color: var(--plan-primary);
+}
+
+.planning-option input:focus-visible
++ .planning-option-body {
+    outline: 3px solid var(--plan-primary);
+    outline-offset: 3px;
+}
+
+.planning-option:hover .planning-option-body {
+    border-color: var(--plan-primary);
+}
+
+/* FORM FIELDS */
+
+.planning-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.planning-field label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.planning-field input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--plan-bg);
+    color: var(--plan-text);
+    border: 1px solid var(--plan-border);
+    border-radius: 12px;
+    padding: 14px;
+    font: inherit;
+}
+
+.planning-field input:focus {
+    outline: 2px solid var(--plan-primary);
+    outline-offset: 2px;
+}
+
+.planning-field[hidden] {
+    display: none;
+}
+
+/* CAPACITY ALLOCATION */
+
+.allocation-options .planning-option-body {
+    min-height: 35px;
+    padding: 16px;
+}
+
+.allocation-bar {
+    display: flex;
+    height: 18px;
+    overflow: hidden;
+    border-radius: 30px;
+    margin: 28px 0 20px;
+}
+
+.normal-allocation {
+    width: 80%;
+    background: linear-gradient(
+        90deg,
+        #713db5,
+        #a78bfa
+    );
+    transition: width 0.35s ease;
+}
+
+.reserve-allocation {
+    flex: 1;
+    background: linear-gradient(
+        90deg,
+        #c5a05a,
+        #e8c77d
+    );
+}
+
+.allocation-summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.allocation-summary strong {
+    display: block;
+    font-size: 32px;
+    color: var(--plan-primary);
+}
+
+.allocation-summary div:nth-child(2) strong {
+    color: var(--plan-gold);
+}
+
+.allocation-summary p {
+    font-size: 13px;
+    margin: 5px 0;
+}
+
+/* PERIOD DETAILS */
+
+.planning-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+.planning-detail-grid > div {
+    background: var(--plan-bg);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.planning-detail-grid p {
+    font-size: 13px;
+    margin: 0 0 8px;
+}
+
+.planning-detail-grid strong {
+    font-size: 16px;
+    color: var(--plan-text);
+}
+
+#period-summary {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--plan-primary);
+}
+
+#period-summary.summary-error {
+    color: #dc2626;
+}
+
+/* ANIMATION */
+
+@keyframes planning-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 700px) {
+    .planning-container {
+        padding: 24px 16px 40px;
+    }
+
+    .planning-card {
+        padding: 20px;
+        border-radius: 16px;
+    }
+
+    .planning-options {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .planning-option-body {
+        padding: 12px;
+    }
+
+    .planning-button {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+@media (max-width: 380px) {
+    .planning-detail-grid,
+    .allocation-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+    .planning-container *,
+    .planning-container *::before,
+    .planning-container *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
