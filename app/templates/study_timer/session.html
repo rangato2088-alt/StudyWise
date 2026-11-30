@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Focus Session | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_timer.css') }}">
+
+<div class="timer-page sw-focus-v4 sw-focus-live">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_v4.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="timer-header">
+
+        <span class="timer-eyebrow">
+            YOUR PERSONAL FOCUS SPACE
+        </span>
+
+        <h1>Focus session</h1>
+
+    </header>
+<div class="sf-grid sf-live-grid">
+
+    <section class="timer-panel timer-centred"
+             id="study-timer"
+             data-session-id="{{ timer.session_id }}"
+             data-state="{{ timer.timer_state }}"
+             data-study="{{ timer.study_seconds }}"
+             data-break="{{ timer.break_seconds }}"
+             data-paused="{{ timer.paused_seconds }}"
+             data-cycle="{{ cycle_seconds }}"
+             data-cycle-id="{{ reminder.cycle_id }}"
+             data-current-break="{{ reminder.current_break_seconds }}"
+             data-focus-limit="{{ pattern.focus_minutes * 60 if pattern else 0 }}"
+             data-break-limit="{{ pattern.break_minutes * 60 if pattern else 0 }}">
+
+        <span class="timer-state" data-state="{{ timer.timer_state }}">
+
+            {{ timer.timer_state | replace("_", " ") | title }}
+
+        </span>
+
+        <h2>{{ timer.title }}</h2>
+
+        {% if recovery.requires_review %}
+
+        <div class="timer-notice" role="alert">
+
+            <strong>Session requires review</strong>
+
+            {% for reason in recovery.reasons %}
+                <p>{{ reason }}</p>
+            {% endfor %}
+
+            <p>
+                Stop the session and save it as uncertain.
+                Your academic workload will not be changed.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+        {% if pattern %}
+
+        <p>
+            {{ pattern.focus_minutes }}/{{ pattern.break_minutes }}
+            study method
+
+            {% if pattern.provisional %}
+                · Provisional
+            {% endif %}
+        </p>
+
+        {% endif %}
+
+        <div class="sw-focus-toggle"><button type="button" id="sw-focus-mode" aria-pressed="false" hidden>Distraction-free mode</button></div>
+        <script src="{{ url_for('static', filename='js/focus_workspace.js') }}" defer></script>
+        <div class="timer-clock">
+
+            <svg viewBox="0 0 240 240"
+                 class="timer-ring"
+                 aria-hidden="true">
+
+                <circle cx="120"
+                        cy="120"
+                        r="105"
+                        class="timer-track"/>
+
+                <circle cx="120"
+                        cy="120"
+                        r="105"
+                        class="timer-progress"
+                        id="timer-progress"/>
+
+            </svg>
+
+            <div class="timer-clock-content">
+
+                <span id="timer-display" role="timer" aria-live="off">00:00</span>
+
+                <small id="timer-label">
+                    Focus time
+                </small>
+
+            </div>
+
+        </div>
+
+        {% if timer.timer_state != "STOPPED" %}
+
+        <form method="post"
+              action="{{ url_for(
+                  'study_timer.event',
+                  session_id=timer.session_id
+              ) }}"
+              id="timer-action-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="event_uuid"
+                   value="{{ event_uuid }}">
+
+            <div class="timer-actions">
+
+                {% if timer.timer_state == "STUDYING" %}
+
+                <button type="submit"
+                        class="timer-button"
+                        name="event_kind"
+                        value="PAUSE">
+
+                    Pause
+
+                </button>
+
+                <button type="submit"
+                        class="timer-secondary-button"
+                        name="event_kind"
+                        value="START_BREAK">
+
+                    Take a break
+
+                </button>
+
+                {% elif timer.timer_state == "PAUSED" %}
+
+                <button type="submit"
+                        class="timer-button"
+                        name="event_kind"
+                        value="RESUME">
+
+                    Resume studying
+
+                </button>
+
+                {% elif timer.timer_state == "ON_BREAK" %}
+
+                <button type="submit"
+                        class="timer-button"
+                        name="event_kind"
+                        value="END_BREAK">
+
+                    End break and study
+
+                </button>
+
+                {% endif %}
+
+                <button type="submit"
+                        class="timer-danger-button"
+                        name="event_kind"
+                        value="STOP">
+
+                    Stop session
+
+                </button>
+
+            </div>
+
+        </form>
+
+        {% endif %}
+
+        <div class="timer-notice"
+             id="break-reminder"
+             role="status"
+             hidden>
+
+            <strong>Time for a suggested break!</strong>
+
+            <p>
+                You have reached your preferred focus duration.
+            </p>
+
+            <button type="button"
+                    class="timer-secondary-button"
+                    id="take-break">
+
+                Take recommended break
+
+            </button>
+
+            <button type="button"
+                    class="timer-secondary-button"
+                    id="skip-break">
+
+                Continue studying
+
+            </button>
+
+        </div>
+
+        <div class="timer-notice"
+             id="end-break-reminder"
+             role="status"
+             hidden>
+
+            <strong>Your recommended break is complete.</strong>
+
+            <p>Resume studying whenever you are ready.</p>
+
+        </div>
+
+        <div class="timer-statistics">
+
+            <article>
+
+                <span>Actual focus</span>
+
+                <strong id="study-total">
+                    {{ timer.study_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Break time</span>
+
+                <strong id="break-total">
+                    {{ timer.break_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Paused time</span>
+
+                <strong id="paused-total">
+                    {{ timer.paused_minutes }}m
+                </strong>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <aside class="timer-panel sf-session-guide">
+        <img src="{{ url_for('static', filename='images/focus_illustration.svg') }}" alt="" width="300" height="160">
+        <h2>Stay in control</h2>
+        {% if timer.approved_block_id %}<p class="sf-chip">Calendar-linked session</p>{% else %}<p class="sf-chip">Independent session</p>{% endif %}
+        <dl class="sf-guide-list"><div><dt>Pause</dt><dd>Freeze the focus countdown. Resume from the same point.</dd></div><div><dt>Take a break</dt><dd>Record actual break time. Ending a break starts a new focus cycle, even after an early break. Earlier focus time stays recorded.</dd></div><div><dt>Stop session</dt><dd>Save timer events and open your progress review. Study time alone never completes a task.</dd></div></dl>
+        <p class="sf-muted">The timer continues in the current state if you switch tabs or leave this page. Return to Focus timer to resume control.</p>
+        <a class="sf-link" href="{{ request.script_root }}/schedules/">Open academic calendar →</a>
+    </aside>
+</div>
+    {% if timer.needs_review %}
+
+    <section class="timer-panel">
+
+        <h2>Study session recorded</h2>
+
+        <p>
+            Your timer events have been saved. Review and confirm them to create a work log.
+        </p>
+
+        <p>
+            Academic progress has not been changed.
+            Progress confirmation is required.
+        </p>
+
+        <span class="timer-notice">
+            Awaiting progress review
+        </span>
+
+        <div class="timer-actions">
+
+            <a class="timer-button" href="{{ url_for('study_progress.review',
+                               session_id=timer.session_id) }}">
+
+                Confirm academic progress
+
+            </a>
+
+        </div>
+
+
+    </section>
+
+    {% endif %}
+
+    <a href="{{ url_for('study_timer.index') }}">
+        &larr; Study timer home
+    </a>
+
+    <a href="{{ url_for('dashboard.index') }}">
+        Academic dashboard
+    </a>
+
+</div>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/study_timer.js'
+) }}" defer></script>
+
+{% endblock %}
