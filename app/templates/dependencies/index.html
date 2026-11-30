@@ -1,0 +1,394 @@
+
+{% extends "base.html" %}
+
+{% from "tasks/_fields.html" import styles %}
+
+{% block title %}
+Task Dependencies | StudyWise
+{% endblock %}
+
+{% block content %}
+
+{{ styles() }}
+
+<div class="planning-container availability-page subjects-page tasks-page">
+
+    <header class="availability-header">
+
+        <h1>Task dependencies</h1>
+
+        <p>
+            Control the order of your academic work
+            by defining prerequisite tasks.
+        </p>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+
+    {% if graph_error %}
+
+    <section class="planning-card">
+
+        <h2>Dependency configuration problem</h2>
+
+        <p role="alert">{{ graph_error }}</p>
+
+        <p>
+            Review and remove invalid dependencies below.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- DEPENDENCY STATISTICS -->
+
+    {% if status is not none %}
+
+    <section class="task-stat-grid">
+
+        <article class="planning-card">
+
+            <p>Ready study tasks</p>
+
+            <strong class="task-stat-value">
+                {{ status.ready_task_ids | length }}
+            </strong>
+
+        </article>
+
+        <article class="planning-card">
+
+            <p>Blocked study tasks</p>
+
+            <strong class="task-stat-value">
+                {{ status.blocked_task_ids | length }}
+            </strong>
+
+        </article>
+
+        <article class="planning-card">
+
+            <p>Active dependencies</p>
+
+            <strong class="task-stat-value">
+                {{ status.dependency_count }}
+            </strong>
+
+        </article>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- CREATE DEPENDENCY -->
+
+    <section class="planning-card">
+
+        <h2>Create a dependency</h2>
+
+        {% if units | length >= 2 and not graph_error %}
+
+        <form method="post"
+              id="dependency-create-form"
+              class="task-form"
+              action="{{ url_for('dependencies.create') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label for="predecessor_task_id">
+                Complete this task first
+            </label>
+
+            <select id="predecessor_task_id"
+                    name="predecessor_task_id"
+                    required>
+
+                <option value="">
+                    Select prerequisite task
+                </option>
+
+                {% for unit in units %}
+
+                <option value="{{ unit.task_id }}">
+
+                    {{ labels[unit.task_id] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <label for="successor_task_id">
+                Before starting this task
+            </label>
+
+            <select id="successor_task_id"
+                    name="successor_task_id"
+                    required>
+
+                <option value="">
+                    Select dependent task
+                </option>
+
+                {% for unit in units %}
+
+                    {% if unit.progress_state == "NOT_STARTED" %}
+
+                    <option value="{{ unit.task_id }}">
+
+                        {{ labels[unit.task_id] }}
+
+                    </option>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </select>
+
+            <div class="subject-edit-information">
+
+                <p>
+                    The dependent task cannot start
+                    until its prerequisite is completed.
+                </p>
+
+                <p>
+                    Circular dependencies are
+                    automatically rejected.
+                </p>
+
+            </div>
+
+            <button type="submit"
+                    class="availability-primary-button">
+
+                + Create dependency
+
+            </button>
+
+        </form>
+
+        {% elif graph_error %}
+
+        <p>
+            Resolve the existing dependency problem
+            before adding another dependency.
+        </p>
+
+        {% else %}
+
+        <p>
+            Create at least two executable study tasks
+            before adding dependencies.
+        </p>
+
+        <a class="task-primary-link"
+           href="{{ url_for('tasks.create') }}">
+
+            Create academic task
+
+        </a>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- STORED DEPENDENCIES -->
+
+    <section class="planning-card">
+
+        <h2>Existing dependencies</h2>
+
+        {% if records %}
+
+        <div class="task-list">
+
+            {% for record in records %}
+
+            <article class="task-item">
+
+                <p>Prerequisite</p>
+
+                <h3>
+
+                    {{ labels.get(
+                        record.predecessor_task_id,
+                        'Deleted task #' ~ record.predecessor_task_id
+                    ) }}
+
+                </h3>
+
+                <p>Required before &darr;</p>
+
+                <h3>
+
+                    {{ labels.get(
+                        record.successor_task_id,
+                        'Deleted task #' ~ record.successor_task_id
+                    ) }}
+
+                </h3>
+
+                <div class="task-actions">
+
+                    {% if record.predecessor_task_id in labels
+                          or record.successor_task_id in labels %}
+
+                    <form method="post"
+                          class="dependency-delete-form"
+                          action="{{ url_for(
+                              'dependencies.delete',
+                              predecessor_id=record.predecessor_task_id,
+                              successor_id=record.successor_task_id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="availability-delete-button">
+
+                            Remove dependency
+
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    <p>Historical dependency</p>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="subject-empty">
+
+            <h3>No dependencies created yet.</h3>
+
+            <p>
+                Your academic tasks can currently
+                be studied independently.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- TASK READINESS -->
+
+    {% if status is not none %}
+
+    <section class="planning-card">
+
+        <h2>Task readiness</h2>
+
+        <div class="task-list">
+
+            {% for unit in units %}
+
+            <article class="task-item">
+
+                <div class="task-item-heading">
+
+                    <h3>{{ labels[unit.task_id] }}</h3>
+
+                    <span class="task-status">
+
+                        {% if unit.task_id in status.completed_task_ids %}
+
+                            Completed
+
+                        {% elif unit.task_id in status.ready_task_ids %}
+
+                            Ready
+
+                        {% else %}
+
+                            Blocked
+
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+                {% if unit.task_id in status.blocked_task_ids %}
+
+                    <p>Waiting for:</p>
+
+                    <ul>
+
+                        {% for task_id in status.graph.get_missing_prerequisites(
+                            unit.task_id,
+                            status.completed_task_ids
+                        ) %}
+
+                        <li>{{ labels[task_id] }}</li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                {% elif unit.task_id in status.ready_task_ids %}
+
+                    <p>
+                        All prerequisites are satisfied.
+                    </p>
+
+                {% endif %}
+
+            </article>
+
+            {% else %}
+
+            <p>No academic study tasks available.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+    <a class="availability-back-link"
+       href="{{ url_for('tasks.index') }}">
+
+        Back to academic tasks
+
+    </a>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/dependencies.js') }}"
+        defer></script>
+
+{% endblock %}
