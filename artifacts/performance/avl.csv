@@ -1,0 +1,5 @@
+benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
+avl_insert_and_inorder,100,1.2146,1.362,1.3732,1.362,18064
+avl_insert_and_inorder,500,6.4603,5.3862,5.1646,5.3862,83760
+avl_insert_and_inorder,1000,11.2557,15.8096,11.1863,11.2557,132144
+avl_insert_and_inorder,5000,63.8376,70.6348,64.3291,64.3291,754288
