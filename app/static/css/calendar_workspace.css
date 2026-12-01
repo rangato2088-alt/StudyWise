@@ -1,0 +1,15 @@
+/* StudyWise calendar workspace */
+.sw-cal-tools{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;padding:1rem;margin:1rem 0;border:1px solid var(--sw-border,#94a3b8);border-radius:14px}
+.sw-cal-tools[hidden],.sw-calendar [hidden]{display:none!important}
+.sw-cal-tools label{display:grid;gap:.35rem;flex:1 1 130px;font-weight:600;min-width:0}
+.sw-cal-tools button,.sw-cal-tools input,.sw-cal-tools select{font:inherit;min-height:44px;max-width:100%;border:1px solid #94a3b8;border-radius:8px;padding:.45rem .65rem;background:transparent;color:inherit;box-sizing:border-box}
+.sw-cal-tools select option{color:#172033;background:#fff}
+.sw-cal-nav{display:flex;flex-wrap:wrap;gap:.4rem}
+.sw-cal-tools button{cursor:pointer}.sw-cal-tools button:disabled{opacity:.5;cursor:default}
+.sw-cal-tools :focus-visible{outline:3px solid #818cf8;outline-offset:3px}
+.sw-cal-tools [role=status]{flex:1 0 100%;margin:0;font-size:.9rem}
+.sw-calendar .schedule-day{margin-block:1.25rem;border-radius:14px;overflow-wrap:anywhere}
+.sw-calendar .calendar-block{border-inline-start:4px solid #6366f1;border-radius:10px;min-width:0}
+.sw-calendar .calendar-break{border-inline-start-color:#0d9488}.sw-calendar .calendar-reserve{border-inline-start-color:#d97706}
+.sw-calendar .calendar-block[data-cal-locked=yes]{border-inline-start-color:#7c3aed}
+@media(max-width:650px){.sw-cal-tools{gap:.65rem;padding:.75rem}.sw-cal-tools label{flex-basis:100%}.sw-cal-nav{width:100%}.sw-cal-nav button{flex:1}.sw-calendar .calendar-block{display:flex;flex-wrap:wrap;gap:.7rem}.sw-calendar .calendar-description{flex:1 1 150px}.sw-calendar .calendar-lock-form,.sw-calendar .calendar-start-form{max-width:100%}}
