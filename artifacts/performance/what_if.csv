@@ -1,0 +1,5 @@
+benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
+what_if_workload_comparison,1,4.2732,4.2109,4.2152,4.2152,28712
+what_if_workload_comparison,5,9.0809,9.0528,9.0895,9.0809,59192
+what_if_workload_comparison,10,12.1465,17.9953,12.1918,12.1918,81560
+what_if_workload_comparison,20,16.365,16.4282,16.6571,16.4282,126000
