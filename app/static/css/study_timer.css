@@ -1,0 +1,246 @@
+
+.timer-page {
+    --timer-accent: #7950bd;
+    --timer-border: rgba(128, 128, 128, 0.24);
+
+    width: min(680px, 94%);
+    margin: 36px auto;
+    display: grid;
+    gap: 22px;
+}
+
+.timer-header {
+    text-align: center;
+}
+
+.timer-header h1 {
+    font-size: clamp(28px, 5vw, 38px);
+    letter-spacing: -1px;
+    margin: 12px 0;
+}
+
+.timer-eyebrow {
+    color: var(--timer-accent);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+
+.timer-panel {
+    border: 1px solid var(--timer-border);
+    border-radius: 22px;
+    padding: 28px;
+}
+
+.timer-panel h2 {
+    margin-top: 8px;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.timer-centred {
+    text-align: center;
+}
+
+.timer-style {
+    padding: 18px;
+    border-radius: 14px;
+    background: rgba(121, 80, 189, 0.08);
+}
+
+.timer-style strong {
+    color: var(--timer-accent);
+    font-size: 32px;
+}
+
+.timer-state {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: rgba(121, 80, 189, 0.12);
+    color: var(--timer-accent);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.timer-clock {
+    position: relative;
+    width: min(280px, 85%);
+    aspect-ratio: 1;
+    margin: 28px auto;
+}
+
+.timer-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.timer-track {
+    stroke: rgba(121, 80, 189, 0.13);
+    fill: none;
+    stroke-width: 9;
+}
+
+.timer-progress {
+    stroke: var(--timer-accent);
+    fill: none;
+    stroke-width: 9;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 250ms linear;
+}
+
+.timer-clock-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+#timer-display {
+    font-size: clamp(30px, 7vw, 48px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#timer-label {
+    font-size: 12px;
+    color: var(--timer-accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.timer-panel label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.timer-panel select {
+    display: block;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 13px;
+    border: 1px solid var(--timer-border);
+    border-radius: 10px;
+    font: inherit;
+    background: transparent;
+    color: inherit;
+}
+
+.timer-panel select option {
+    color: CanvasText;
+    background: Canvas;
+}
+
+.timer-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.timer-button,
+.timer-secondary-button,
+.timer-danger-button {
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 13px 20px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.timer-button {
+    background: #7950bd;
+    color: white;
+}
+
+.timer-secondary-button {
+    background: transparent;
+    color: inherit;
+    border-color: var(--timer-border);
+}
+
+.timer-danger-button {
+    background: rgba(180, 35, 24, 0.08);
+    color: #c84c43;
+    border-color: rgba(180, 35, 24, 0.25);
+}
+
+.timer-notice {
+    display: block;
+    margin-top: 20px;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(198, 156, 67, 0.3);
+    background: rgba(198, 156, 67, 0.09);
+}
+
+.timer-notice[hidden] {
+    display: none;
+}
+
+.timer-notice button {
+    margin: 5px;
+}
+
+.timer-statistics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 26px;
+}
+
+.timer-statistics article {
+    border: 1px solid var(--timer-border);
+    border-radius: 12px;
+    padding: 15px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.timer-statistics span {
+    font-size: 11px;
+}
+
+.timer-statistics strong {
+    font-size: clamp(16px, 4vw, 24px);
+    font-variant-numeric: tabular-nums;
+    color: var(--timer-accent);
+}
+
+.timer-page button:focus-visible,
+.timer-page select:focus-visible,
+.timer-page a:focus-visible {
+    outline: 3px solid #a68bd3;
+    outline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+
+    .timer-panel {
+        padding: 18px;
+    }
+
+    .timer-actions {
+        flex-direction: column;
+    }
+
+    .timer-actions button {
+        width: 100%;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .timer-progress {
+        transition: none;
+    }
+
+}

@@ -1,0 +1,220 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Study History | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/schedules.css') }}">
+
+<div class="schedule-page">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="schedule-header">
+
+        <div>
+            <span class="schedule-eyebrow">
+                PERSONAL LEARNING ANALYTICS
+            </span>
+
+            <h1>Study history</h1>
+
+            <p>Understand your actual study activity.</p>
+        </div>
+
+    </header>
+
+    {% set stats = history.statistics %}
+    {% set focus = stats.verified_focus_minutes %}
+    {% set rest = stats.verified_break_minutes %}
+    <section class="schedule-panel sw-focus-summary" aria-label="Verified study balance">
+      <h2>Verified study balance</h2>
+      <p>Focus {{ focus }} minutes · Breaks {{ rest }} minutes</p>
+      {% if focus + rest > 0 %}
+      <meter min="0" max="{{ focus + rest }}" value="{{ focus }}" aria-label="Focus share of verified focus and break time">{{ focus }} of {{ focus + rest }}</meter>
+      <p>{{ (100 * focus / (focus + rest)) | round(0) | int }}% of verified focus and break time was spent focusing.</p>
+      {% else %}<p>No verified study time yet.</p>{% endif %}
+      <small>Based on the recorded history shown below, not a daily target.</small>
+    </section>
+
+    <section class="schedule-panel">
+
+        <h2>Learning overview</h2>
+
+        <div class="schedule-stats">
+
+            <article>
+                <span>Verified focus</span>
+                <strong id="verified-focus">
+                    {{ stats.verified_focus_minutes }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Verified breaks</span>
+                <strong id="verified-breaks">
+                    {{ stats.verified_break_minutes }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Verified sessions</span>
+                <strong id="verified-sessions">
+                    {{ stats.verified_sessions }}
+                </strong>
+            </article>
+
+            <article>
+                <span>Completed tasks</span>
+                <strong>
+                    {{ stats.completed_task_count }}
+                </strong>
+            </article>
+
+            <article>
+                <span>Average focus per verified session</span>
+                <strong>
+                    {{ stats.average_focus_minutes }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Uncertain sessions</span>
+                <strong id="uncertain-sessions">
+                    {{ stats.uncertain_sessions }}
+                </strong>
+            </article>
+
+            <article>
+                <span>Conflicted sessions</span>
+                <strong>
+                    {{ stats.conflicted_sessions }}
+                </strong>
+            </article>
+
+        </div>
+
+        <p>
+            Uncertain and conflicted sessions are excluded
+            from verified learning statistics.
+        </p>
+
+    </section>
+
+    <section class="schedule-panel">
+
+        <h2>Recorded study sessions</h2>
+
+        {% for record in history.records %}
+
+        <article class="schedule-history-row">
+
+            <div>
+
+                <strong>
+                    {{ record.main_task_title }}
+
+                    {% if record.subtask_title %}
+                        / {{ record.subtask_title }}
+                    {% endif %}
+                </strong>
+
+                <p>
+                    {{ record.actual_study_minutes }} minutes focus
+                    · {{ record.actual_break_minutes }} minutes break
+                </p>
+
+                <p>
+                    {{ record.outcome | replace("_", " ") | title }}
+                </p>
+
+                <p>
+                    Recorded: {{ record.recorded_at_utc }} UTC
+                </p>
+
+                {% if record.student_note %}
+
+                <p style="white-space:pre-wrap; overflow-wrap:anywhere;">
+                    {{ record.student_note }}
+                </p>
+
+                {% endif %}
+
+                {% if record.verification_state != "VERIFIED" %}
+
+                <div class="schedule-warning">
+                    {{ record.verification_state | title }}
+                    record — excluded from verified statistics.
+                </div>
+
+                {% else %}
+
+                <p>Verified</p>
+
+                {% endif %}
+
+            </div>
+
+            <div class="schedule-actions">
+
+                {% if record.verification_state == "VERIFIED"
+                    and record.outcome in ("PARTIAL", "COMPLETED") %}
+
+                <a class="schedule-secondary-button"
+                   href="{{ url_for('study_history.correction',
+                                     work_log_id=record.work_log_id) }}">
+
+                    Correct progress
+
+                </a>
+
+                {% endif %}
+
+
+                <a class="schedule-secondary-button"
+                   href="{{ url_for(
+                       'study_progress.review',
+                       session_id=record.session_id
+                   ) }}">
+
+                    View session
+
+                </a>
+
+                <a class="schedule-secondary-button"
+                   href="{{ url_for(
+                       'study_history.revisions',
+                       work_log_id=record.work_log_id
+                   ) }}">
+
+                    Revision history
+
+                </a>
+
+            </div>
+
+        </article>
+
+        {% else %}
+
+        <p>No confirmed study sessions yet.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <a href="{{ url_for('dashboard.index') }}">
+        &larr; Academic dashboard
+    </a>
+
+</div>
+
+{% endblock %}

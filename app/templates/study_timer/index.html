@@ -1,0 +1,159 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Study Timer | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_timer.css') }}">
+
+<div class="timer-page sw-focus-v4 sw-focus-start">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_v4.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="timer-header">
+
+        <span class="timer-eyebrow">
+            INTELLIGENT FOCUS MANAGEMENT
+        </span>
+
+        <h1>Study timer</h1>
+
+        <p>Focus on one academic task at a time.</p>
+
+    </header>
+<section class="sf-hero" aria-label="Study guide"><div><span class="sf-kicker">STUDYWISE / FOCUS</span><h2>One task. One focused session.</h2><p>Start a timer, take breaks when needed, then confirm what you achieved. Your calendar will not change without approval.</p></div><img src="{{ url_for('static', filename='images/focus_illustration.svg') }}" alt="" width="300" height="160"></section>
+<div class="sf-grid sf-start-grid">
+
+    <section class="timer-panel">
+
+        <h2>Your study style</h2>
+
+        {% if pattern %}
+
+        <div class="timer-style">
+
+            <strong>
+                {{ pattern.focus_minutes }} /
+                {{ pattern.break_minutes }}
+            </strong>
+
+            <p>
+                {{ pattern.focus_minutes }} minutes of focus
+                followed by a suggested
+                {{ pattern.break_minutes }}-minute break.
+            </p>
+
+            {% if pattern.provisional %}
+
+            <span class="timer-notice">
+                You are using the provisional study style.
+            </span>
+
+            {% endif %}
+
+        </div>
+
+        {% else %}
+
+        <p>
+            No preferred study style selected.
+            You can study using the stopwatch.
+        </p>
+
+        {% endif %}
+
+    </section>
+
+    <section class="timer-panel">
+
+        <h2>What are you studying?</h2>
+
+        {% if tasks %}
+
+        <form method="post"
+              action="{{ url_for('study_timer.start') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="event_uuid"
+                   value="{{ event_uuid }}">
+
+            <label for="task_id">
+                Select an academic task
+            </label>
+
+            <select name="task_id"
+                    id="task_id"
+                    required>
+
+                <option value="">
+                    Choose your task
+                </option>
+
+                {% for task in tasks %}
+
+                <option value="{{ task.task_id }}">
+
+                    {{ task.main_task_title }}
+
+                    {% if task.subtask_title %}
+                        / {{ task.subtask_title }}
+                    {% endif %}
+
+                    — {{ task.remaining_focus_minutes // 60 }}h {{ "%02d"|format(task.remaining_focus_minutes % 60) }}m remaining
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit"
+                    class="timer-button">
+
+                Start studying
+
+            </button>
+
+        </form>
+        <p class="sf-muted">Starting here records an independent study session. To link a session to a planned block, start from the academic calendar.</p>
+        <a class="sf-link" href="{{ request.script_root }}/schedules/">Open calendar →</a>
+
+        {% else %}
+
+        <p>No eligible academic tasks are available.</p>
+
+        <p>
+            Add academic tasks or complete their
+            prerequisites first.
+        </p>
+
+        <a href="{{ url_for('tasks.index') }}">
+            Manage academic tasks
+        </a>
+
+        {% endif %}
+
+    </section>
+
+    </div>
+    <div class="sf-flow"><div><b>01 · Focus</b><span>Track actual study time</span></div><div><b>02 · Review</b><span>Confirm remaining workload</span></div><div><b>03 · Plan</b><span>Review calendar recovery if needed</span></div></div>
+    <a href="{{ url_for('dashboard.index') }}">
+        &larr; Academic dashboard
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,286 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Correct Study Progress | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_timer.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_progress.css') }}">
+
+<div class="timer-page">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="timer-header">
+
+        <span class="timer-eyebrow">
+            ACADEMIC PROGRESS CORRECTION
+        </span>
+
+        <h1>Correct study progress</h1>
+
+        <p>
+
+            {{ record.main_task_title }}
+
+            {% if record.subtask_title %}
+
+                / {{ record.subtask_title }}
+
+            {% endif %}
+
+        </p>
+
+    </header>
+
+    <section class="timer-panel">
+
+        <h2>Original study record</h2>
+
+        <div class="timer-statistics">
+
+            <article>
+
+                <span>Recorded focus</span>
+
+                <strong id="recorded-focus">
+                    {{ record.actual_study_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Recorded breaks</span>
+
+                <strong id="recorded-breaks">
+                    {{ record.actual_break_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Current revision</span>
+
+                <strong>{{ revision_number }}</strong>
+
+            </article>
+
+        </div>
+
+        <p class="progress-help">
+
+            Actual recorded study and break durations
+            cannot be manually changed.
+
+        </p>
+
+    </section>
+
+    {% if eligible %}
+
+    <section class="timer-panel">
+
+        <h2>Correct academic outcome</h2>
+
+        <form method="post"
+              id="progress-form"
+              action="{{ url_for(
+                  'study_history.save_correction',
+                  work_log_id=record.work_log_id
+              ) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="expected_revision"
+                   value="{{ revision_number }}">
+
+            <div class="progress-options">
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="COMPLETED"
+                           {% if record.outcome == "COMPLETED" %}
+                               checked
+                           {% endif %}
+                           required>
+
+                    <div>
+
+                        <strong>Completed</strong>
+
+                        <span>
+                            The entire academic task is finished.
+                        </span>
+
+                    </div>
+
+                </label>
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="PARTIAL"
+                           {% if record.outcome == "PARTIAL" %}
+                               checked
+                           {% endif %}>
+
+                    <div>
+
+                        <strong>Partially completed</strong>
+
+                        <span>
+                            Some academic work remains.
+                        </span>
+
+                    </div>
+
+                </label>
+
+            </div>
+
+            <div id="remaining-work-section">
+
+                <label for="remaining_minutes">
+
+                    Estimated remaining workload
+
+                </label>
+
+                <input type="number"
+                       id="remaining_minutes"
+                       name="remaining_minutes" data-sw-duration
+                       min="1"
+                       max="4294967295"
+                       step="1"
+                       value="{{ record.remaining_work_minutes_after or '' }}">
+
+            </div>
+
+            <label for="student_note">
+
+                Study notes
+
+            </label>
+
+            <textarea name="student_note"
+                      id="student_note"
+                      maxlength="2000"
+                      rows="3">{{ record.student_note or "" }}</textarea>
+
+            <div style="margin-top:20px;">
+
+                <label for="change_note">
+
+                    Reason for correction
+
+                </label>
+
+                <textarea id="change_note"
+                          name="change_note"
+                          maxlength="700"
+                          rows="3"
+                          required
+                          placeholder="Explain why the record needs correction."
+                          style="box-sizing:border-box;
+                                 width:100%;
+                                 padding:12px;
+                                 border:1px solid var(--timer-border);
+                                 border-radius:10px;
+                                 background:transparent;
+                                 color:inherit;
+                                 font:inherit;"></textarea>
+
+            </div>
+
+            <div class="progress-workload">
+
+                <span>Corrected remaining workload</span>
+
+                <strong id="updated-workload"
+                        data-original="{{ record.remaining_work_minutes_after or 0 }}"
+                        aria-live="polite">
+
+                    {{ record.remaining_work_minutes_after or 0 }} minutes
+
+                </strong>
+
+            </div>
+
+            <p class="progress-help">
+
+                Your original record will be preserved
+                in the revision history.
+
+            </p>
+
+            <button type="submit"
+                    class="timer-button">
+
+                Save correction
+
+            </button>
+
+        </form>
+
+    </section>
+
+    {% else %}
+
+    <section class="timer-panel">
+
+        <h2>Correction unavailable</h2>
+
+        <p>
+
+            This record is not eligible for direct
+            academic outcome correction.
+
+        </p>
+
+    </section>
+
+    {% endif %}
+
+    <a href="{{ url_for(
+        'study_history.revisions',
+        work_log_id=record.work_log_id
+    ) }}">
+
+        View revision history
+
+    </a>
+
+    <a href="{{ url_for('study_history.index') }}">
+
+        &larr; Back to study history
+
+    </a>
+
+</div>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/duration_fields.css') }}">
+<script src="{{ url_for('static', filename='js/duration_fields.js') }}" defer></script>
+<script src="{{ url_for(
+    'static',
+    filename='js/study_progress.js'
+) }}" defer></script>
+
+{% endblock %}

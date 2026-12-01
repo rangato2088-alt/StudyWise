@@ -1,0 +1,101 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Pending Study Reviews | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_timer.css') }}">
+
+<div class="timer-page sw-focus-v4 sw-focus-queue">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_v4.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="timer-header">
+
+        <span class="timer-eyebrow">
+            ACADEMIC PROGRESS MANAGEMENT
+        </span>
+
+        <h1>Pending study reviews</h1>
+
+        <p>
+            Confirm the outcomes of your completed study sessions.
+        </p>
+
+    </header>
+<section class="sf-hero" aria-label="Study guide"><div><span class="sf-kicker">STUDYWISE / FOCUS</span><h2>Turn study time into real progress.</h2><p>Confirm each session to update your academic workload, record history and identify when your plan needs recovery.</p></div><img src="{{ url_for('static', filename='images/focus_illustration.svg') }}" alt="" width="300" height="160"></section>
+<section class="sf-queue-heading"><h2>Awaiting your review</h2><span class="sf-chip">{{ sessions|length }} pending</span></section>
+<div class="sf-queue-grid">
+
+    {% for session in sessions %}
+
+    <section class="timer-panel">
+
+        <h2>
+
+            {{ session.main_task_title }}
+
+            {% if session.subtask_title %}
+
+                / {{ session.subtask_title }}
+
+            {% endif %}
+
+        </h2>
+
+        <p>Study session #{{ session.session_id }}</p>
+
+        <span class="timer-notice">
+            Awaiting progress confirmation
+        </span>
+
+        <div class="timer-actions">
+
+            <a class="timer-button"
+               href="{{ url_for(
+                   'study_progress.review',
+                   session_id=session.session_id
+               ) }}">
+
+                Review progress
+
+            </a>
+
+        </div>
+
+    </section>
+
+    {% else %}
+
+    <section class="timer-panel timer-centred">
+
+        <h2>You're all caught up!</h2>
+
+        <p>No study sessions are awaiting confirmation.</p>
+
+    </section>
+
+    {% endfor %}
+
+    </div>
+    <div class="sf-bottom-links"><a href="{{ url_for('study_history.index') }}">Study history →</a>
+    <a href="{{ url_for('study_timer.index') }}">
+        &larr; Study timer
+    </a>
+
+    <a href="{{ url_for('dashboard.index') }}">
+        Academic dashboard
+    </a></div>
+
+</div>
+
+{% endblock %}

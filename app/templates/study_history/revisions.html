@@ -1,0 +1,93 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Work Log Revision History | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/schedules.css') }}">
+
+<div class="schedule-page">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="schedule-header">
+
+        <div>
+
+            <h1>Work log revision history</h1>
+
+            <p>Work log #{{ work_log_id }}</p>
+
+        </div>
+
+    </header>
+
+    <section class="schedule-panel">
+
+        {% for revision in records %}
+
+        <article class="schedule-history-row">
+
+            <div>
+
+                <strong>
+                    Revision {{ revision.revision_number }}
+                </strong>
+
+                <p>
+                    Focus: {{ revision.actual_study_minutes }}m
+                    · Break: {{ revision.actual_break_minutes }}m
+                </p>
+
+                <p>
+                    Outcome:
+                    {{ revision.outcome | replace("_", " ") | title }}
+                </p>
+
+                <p>
+                    Verification:
+                    {{ revision.verification_state | title }}
+                </p>
+
+                <p>
+                    Remaining workload:
+                    {{ revision.remaining_work_minutes_after
+                       if revision.remaining_work_minutes_after is not none
+                       else "Unknown" }}
+                </p>
+
+                <p>{{ revision.change_note or "" }}</p>
+
+                <p>
+                    Changed: {{ revision.changed_at_utc }} UTC
+                </p>
+
+            </div>
+
+        </article>
+
+        {% else %}
+
+        <p>No corrections have been recorded for this work log.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <a href="{{ url_for('study_history.index') }}">
+
+        &larr; Study history
+
+    </a>
+
+</div>
+
+{% endblock %}
