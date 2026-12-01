@@ -1,0 +1,247 @@
+
+{% macro styles() %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/planning.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/availability.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/subjects.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/tasks.css') }}">
+
+{% endmacro %}
+
+
+{% macro rating(name, label, selected=3) %}
+
+<label for="{{ name }}">{{ label }}</label>
+
+<select id="{{ name }}" name="{{ name }}" required>
+
+    {% for number, description in [
+        (1, 'Very low'),
+        (2, 'Low'),
+        (3, 'Medium'),
+        (4, 'High'),
+        (5, 'Very high')
+    ] %}
+
+    <option value="{{ number }}"
+        {% if selected | string == number | string %}
+            selected
+        {% endif %}>
+
+        {{ number }} - {{ description }}
+
+    </option>
+
+    {% endfor %}
+
+</select>
+
+{% endmacro %}
+
+
+{% macro category(task_types, selected='', custom='', inherit=false) %}
+
+<div class="task-category-fields">
+
+    <label for="task_type_id">Academic task type</label>
+
+    <select id="task_type_id"
+            name="task_type_id"
+            class="task-type-select"
+            {% if not inherit %}required{% endif %}>
+
+        <option value="">
+
+            {% if inherit %}
+                Inherit main task category
+            {% else %}
+                Select task type
+            {% endif %}
+
+        </option>
+
+        {% for task_type in task_types %}
+
+        <option value="{{ task_type.task_type_id }}"
+            {% if selected | string == task_type.task_type_id | string %}
+                selected
+            {% endif %}>
+
+            {{ task_type.task_type_name }}
+
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <div class="task-other-category"
+         {% if selected | string != '8' %}hidden{% endif %}>
+
+        <label for="other_task_type_name">
+            Custom task category
+        </label>
+
+        <input type="text"
+               id="other_task_type_name"
+               name="other_task_type_name"
+               value="{{ custom }}"
+               maxlength="120"
+               {% if selected | string == '8' %}
+                   required
+               {% else %}
+                   disabled
+               {% endif %}>
+
+    </div>
+
+</div>
+
+{% endmacro %}
+
+
+{% macro workload(data, prefix='') %}
+
+{% set total_minutes = data.get(prefix ~ 'remaining_focus_minutes', 60) | int %}
+{% set total_hours = total_minutes // 60 %}
+{% set extra_minutes = total_minutes % 60 %}
+{% set difficulty_value = data.get(prefix ~ 'difficulty', 3) %}
+{% set splitting_value = data.get(prefix ~ 'splitting_allowed', 'yes') %}
+
+<div class="task-time-field task-field-group"
+     data-duration-field>
+
+    <label for="{{ prefix }}remaining_focus_hours">
+        Remaining focus time
+    </label>
+
+    <input type="hidden"
+           id="{{ prefix }}remaining_focus_minutes"
+           name="{{ prefix }}remaining_focus_minutes"
+           value="{{ total_minutes }}"
+           data-duration-total>
+
+    <div class="task-duration-inputs">
+
+        <label class="task-inline-field"
+               for="{{ prefix }}remaining_focus_hours">
+
+            <span>Hours</span>
+
+            <input type="number"
+                   id="{{ prefix }}remaining_focus_hours"
+                   name="{{ prefix }}remaining_focus_hours"
+                   min="0"
+                   max="71582788"
+                   step="1"
+                   value="{{ total_hours }}"
+                   inputmode="numeric"
+                   data-duration-hours
+                   required>
+
+        </label>
+
+        <label class="task-inline-field"
+               for="{{ prefix }}remaining_focus_extra_minutes">
+
+            <span>Minutes</span>
+
+            <input type="number"
+                   id="{{ prefix }}remaining_focus_extra_minutes"
+                   name="{{ prefix }}remaining_focus_extra_minutes"
+                   min="0"
+                   max="59"
+                   step="1"
+                   value="{{ extra_minutes }}"
+                   inputmode="numeric"
+                   data-duration-minutes
+                   required>
+
+        </label>
+
+    </div>
+
+    <p class="task-help">
+        Enter focused study time without breaks.
+    </p>
+
+</div>
+
+<div class="task-two-column-fields">
+
+    <div class="task-field-group">
+
+        <label for="{{ prefix }}difficulty">Difficulty</label>
+
+        <select id="{{ prefix }}difficulty"
+                name="{{ prefix }}difficulty"
+                required>
+
+            {% for number, description in [
+                (1, 'Very low'),
+                (2, 'Low'),
+                (3, 'Medium'),
+                (4, 'High'),
+                (5, 'Very high')
+            ] %}
+
+            <option value="{{ number }}"
+                {% if difficulty_value | string == number | string %}
+                    selected
+                {% endif %}>
+
+                {{ number }} - {{ description }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div class="task-field-group">
+
+        <label for="{{ prefix }}splitting_allowed">
+            Allow study session splitting
+        </label>
+
+        <select id="{{ prefix }}splitting_allowed"
+                name="{{ prefix }}splitting_allowed"
+                required>
+
+            <option value="yes"
+                {% if splitting_value == 'yes' %}
+                    selected
+                {% endif %}>
+                Yes
+            </option>
+
+            <option value="no"
+                {% if splitting_value == 'no' %}
+                    selected
+                {% endif %}>
+                No
+            </option>
+
+        </select>
+
+    </div>
+
+</div>
+
+{% endmacro %}
+
+
+{% macro duration(minutes) %}
+
+{{ minutes // 60 }}h {{ '%02d' | format(minutes % 60) }}m
+
+{% endmacro %}
