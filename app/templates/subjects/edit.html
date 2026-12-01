@@ -1,0 +1,165 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Edit Subject | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/planning.css') }}"
+>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/availability.css') }}"
+>
+
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/subjects.css') }}"
+>
+
+<div class="planning-container availability-page subjects-page">
+
+    <!-- PAGE HEADER -->
+
+    <header class="availability-header">
+
+        <div>
+
+            <h1>Edit subject</h1>
+
+            <p>
+                Update your academic subject details.
+            </p>
+
+        </div>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+
+    <!-- CURRENT SUBJECT -->
+
+    <section class="planning-card subject-current-card">
+
+        <h2>Current subject</h2>
+
+        <div class="availability-rule subject-item">
+
+            <div class="availability-rule-details">
+
+                <h3>
+                    {{ subject.subject_name }}
+                </h3>
+
+                <p>Academic subject</p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- EDIT SUBJECT FORM -->
+
+    <section class="planning-card subject-edit-card">
+
+        <h2>Subject details</h2>
+
+        <form
+            id="subject-edit-form"
+            method="POST"
+            action="{{ url_for('subjects.edit', subject_id=subject.subject_id) }}"
+        >
+
+            <!-- CSRF SECURITY TOKEN -->
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+
+            <!-- SUBJECT NAME -->
+
+            <label for="subject_name">
+                Subject name
+            </label>
+
+            <input
+                type="text"
+                id="subject_name"
+                name="subject_name"
+                value="{{ form_data.get('subject_name', subject.subject_name) }}"
+                placeholder="Enter your subject name"
+                maxlength="120"
+                aria-describedby="subject-name-help"
+                required
+            >
+
+            <p id="subject-name-help">
+                Maximum 120 characters.
+            </p>
+
+
+            <!-- INFORMATION -->
+
+            <div class="subject-edit-information">
+
+                <p>
+                    Renaming this subject will preserve
+                    all associated academic tasks.
+                </p>
+
+                <p>
+                    Your subject's identity and academic
+                    records will remain unchanged.
+                </p>
+
+            </div>
+
+
+            <!-- SAVE CHANGES -->
+
+            <button
+                type="submit"
+                class="availability-primary-button"
+            >
+                Save changes
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- CANCEL AND RETURN -->
+
+    <a
+        href="{{ url_for('subjects.index') }}"
+        class="availability-back-link"
+    >
+        Cancel and return to subjects
+    </a>
+
+</div>
+
+
+<script
+    src="{{ url_for('static', filename='js/subjects.js') }}"
+    defer
+></script>
+
+{% endblock %}
