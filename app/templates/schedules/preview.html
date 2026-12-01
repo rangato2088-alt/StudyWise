@@ -1,0 +1,299 @@
+
+{% extends "base.html" %}
+
+{% from "schedules/_calendar.html" import calendar_blocks %}
+
+{% block title %}
+Schedule Preview | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/schedules.css') }}">
+
+<div class="schedule-page">
+
+    <header class="schedule-header">
+
+        <div>
+
+            <span class="schedule-eyebrow">
+
+                INTELLIGENT SCHEDULE PROPOSAL
+
+            </span>
+
+            <h1>Review your study plan</h1>
+
+            <p>
+
+                Proposal #{{ proposal.proposal_id }}
+
+                · {{ proposal.proposal_status | title }}
+
+            </p>
+
+        </div>
+
+    </header>
+
+    {% if proposal.is_stale %}
+
+    <div class="schedule-warning">
+
+        This proposal is outdated.
+        Generate a new proposal before approval.
+
+    </div>
+
+    {% endif %}
+
+    <section class="schedule-panel">
+
+        <h2>Scheduling summary</h2>
+
+        {% set summary = proposal.summary %}
+
+        <div class="schedule-stats">
+
+            <article>
+
+                <span>Scheduled focus</span>
+
+                <strong>
+
+                    {{ summary.get("scheduled_focus_minutes", 0) }}m
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Unscheduled work</span>
+
+                <strong>
+
+                    {{ summary.get("unscheduled_focus_minutes", 0) }}m
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Suggested breaks</span>
+
+                <strong>
+
+                    {{ summary.get("scheduled_break_minutes", 0) }}m
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Protected reserve</span>
+
+                <strong>
+
+                    {{ summary.get("capacity", {})
+                        .get("reserve_minutes", 0) }}m
+
+                </strong>
+
+            </article>
+
+        </div>
+
+        {% if summary.get("provisional_study_style") %}
+
+        <p>
+
+            This schedule uses your provisional 25/5 study style.
+
+        </p>
+
+        {% endif %}
+
+    </section>
+
+
+    <section class="schedule-panel">
+
+        <h2>Deadline risk overview</h2>
+
+        {% set risks = summary.get("risk_counts", {}) %}
+
+        <div class="schedule-stats">
+
+            <article>
+
+                <span>On track</span>
+                <strong>{{ risks.get("ON_TRACK", 0) }}</strong>
+
+            </article>
+
+            <article>
+
+                <span>At risk</span>
+                <strong>{{ risks.get("AT_RISK", 0) }}</strong>
+
+            </article>
+
+            <article>
+
+                <span>Overdue</span>
+                <strong>{{ risks.get("OVERDUE", 0) }}</strong>
+
+            </article>
+
+            <article>
+
+                <span>Unresolved</span>
+                <strong>{{ risks.get("UNRESOLVED", 0) }}</strong>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <section class="schedule-panel">
+
+        <h2>Proposed academic calendar</h2>
+
+        {{ calendar_blocks(blocks) }}
+
+    </section>
+
+
+    {% if proposal.unplaced_tasks %}
+
+    <section class="schedule-panel">
+
+        <h2>Unscheduled academic work</h2>
+
+        {% for task in proposal.unplaced_tasks %}
+
+        <article class="schedule-unplaced">
+
+            <strong>
+
+                {{ task.main_task_title }}
+
+                {% if task.subtask_title %}
+
+                    / {{ task.subtask_title }}
+
+                {% endif %}
+
+            </strong>
+
+            <p>
+                {{ task.unplaced_minutes }} minutes unscheduled
+            </p>
+
+            <p>{{ task.explanation }}</p>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+    {% endif %}
+
+
+    {% if proposal.proposal_status == "READY"
+        and not proposal.is_stale
+        and proposal.period_status != "CLOSED" %}
+
+    <section class="schedule-panel">
+
+        <h2>Review and decide</h2>
+
+        <p>
+
+            Approval saves this proposal as your
+            official academic schedule.
+
+        </p>
+
+        {% if proposal.unplaced_tasks %}
+
+        <div class="schedule-warning">
+
+            Some academic work remains unscheduled.
+            Review the warnings before approving.
+
+        </div>
+
+        {% endif %}
+
+        <div class="schedule-actions">
+
+            {% if blocks
+                | selectattr("block_kind", "equalto", "STUDY")
+                | list %}
+
+            <form method="post"
+                  action="{{ url_for(
+                      'schedules.approve',
+                      proposal_id=proposal.proposal_id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="schedule-button" type="submit">
+
+                    Approve study plan
+
+                </button>
+
+            </form>
+
+            {% endif %}
+
+            <form method="post"
+                  action="{{ url_for(
+                      'schedules.reject',
+                      proposal_id=proposal.proposal_id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="schedule-danger-button"
+                        type="submit">
+
+                    Reject proposal
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+    <a href="{{ url_for(
+        'schedules.index',
+        period_id=proposal.period_id
+    ) }}">
+
+        &larr; Back to academic calendar
+
+    </a>
+
+</div>
+
+{% endblock %}

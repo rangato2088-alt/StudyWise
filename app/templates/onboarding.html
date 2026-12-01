@@ -1,0 +1,238 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Setup | StudyWise{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding_workspace.css') }}">
+
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/auth.css') }}">
+
+<div class="onboarding-container">
+
+    <section class="auth-card onboarding-card">
+
+        <ol class="sw-setup-journey" aria-label="Setup progress"><li>1. Account</li><li>2. Verify email</li><li aria-current="step">3. Study preferences</li></ol>
+<div class="auth-eyebrow">
+            YOUR PERSONALISED STUDY EXPERIENCE
+        </div>
+
+        <h1 class="auth-title">
+            Make StudyWise yours.
+        </h1>
+
+        <p class="auth-description">
+            Choose how you prefer to study.
+            You can change these preferences at any time.
+        </p>
+
+        {% set selected_style = preferences.study_style if preferences else 'UNSURE' %}
+
+        <form method="post"
+              action="{{ url_for('onboarding.setup') }}"
+              id="onboarding-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <section class="onboarding-section">
+
+                <h2>01. Your timezone</h2>
+
+                <p>
+                    Keep your deadlines and study calendar accurate.
+                </p>
+
+                <label for="timezone_name">Timezone</label>
+
+                <input type="text"
+                       id="timezone_name"
+                       name="timezone_name"
+                       class="form-input"
+                       value="{{ preferences.timezone_name if preferences else '' }}"
+                       placeholder="Asia/Colombo"
+                       maxlength="64"
+                       required><div class="sw-timezone-tools"><button type="button" id="sw-device-timezone" hidden>Use device timezone</button><span id="sw-timezone-status" role="status"></span></div>
+<script src="{{ url_for('static', filename='js/onboarding_workspace.js') }}" defer></script>
+
+
+            </section>
+
+            <section class="onboarding-section">
+
+                <h2>02. Choose your study style</h2>
+
+                <p>Find a study rhythm that works for you.</p>
+
+                <div class="study-style-grid">
+
+                    {% for value, title, duration, description in [
+                        ('25_5', 'Quick focus', '25 / 5', 'Short, manageable study sessions.'),
+                        ('35_10', 'Balanced focus', '35 / 10', 'A balanced approach to studying.'),
+                        ('50_10', 'Deep focus', '50 / 10', 'Longer periods of concentration.'),
+                        ('UNSURE', 'Not sure yet', '?', 'Discover your preferred study rhythm.')
+                    ] %}
+
+                    <label class="study-style-option">
+
+                        {% if selected_style == value %}
+
+                        <input type="radio"
+                               name="study_style"
+                               value="{{ value }}"
+                               checked
+                               required>
+
+                        {% else %}
+
+                        <input type="radio"
+                               name="study_style"
+                               value="{{ value }}"
+                               required>
+
+                        {% endif %}
+
+                        <span class="study-style-content">
+
+                            <strong class="study-duration">
+                                {{ duration }}
+                            </strong>
+
+                            <strong>{{ title }}</strong>
+
+                            <span>{{ description }}</span>
+
+                        </span>
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+                <p class="field-hint">
+                    Durations represent study minutes
+                    and suggested break minutes.
+                    You can skip suggested breaks.
+                </p>
+
+                <label class="trial-option"
+                       id="trial-option">
+
+                    {% if preferences and preferences.temporary_25_5_trial %}
+
+                    <input type="checkbox"
+                           name="temporary_trial"
+                           id="temporary-trial"
+                           value="yes"
+                           checked>
+
+                    {% else %}
+
+                    <input type="checkbox"
+                           name="temporary_trial"
+                           id="temporary-trial"
+                           value="yes">
+
+                    {% endif %}
+
+                    Try the 25/5 study style temporarily
+                    if you are not sure yet.
+
+                </label>
+
+            </section>
+
+            <section class="onboarding-section">
+
+                <h2>03. Personalisation preferences</h2>
+
+                <p>
+                    Allow StudyWise to analyse your study
+                    history to support personalised
+                    recommendations.
+                </p>
+
+                <div class="consent-options">
+
+                    <label class="consent-option">
+
+                        {% if preferences and consent_granted %}
+
+                        <input type="radio"
+                               name="consent_granted"
+                               value="yes"
+                               checked
+                               required>
+
+                        {% else %}
+
+                        <input type="radio"
+                               name="consent_granted"
+                               value="yes"
+                               required>
+
+                        {% endif %}
+
+                        Allow personalisation
+
+                    </label>
+
+                    <label class="consent-option">
+
+                        {% if preferences and not consent_granted %}
+
+                        <input type="radio"
+                               name="consent_granted"
+                               value="no"
+                               checked
+                               required>
+
+                        {% else %}
+
+                        <input type="radio"
+                               name="consent_granted"
+                               value="no"
+                               required>
+
+                        {% endif %}
+
+                        Do not allow personalisation
+
+                    </label>
+
+                </div>
+
+                <p class="field-hint">
+                    Personalisation is optional.
+                    Core planning features remain available
+                    without consent. You can withdraw
+                    consent at any time.
+                </p>
+
+            </section>
+
+            <button type="submit"
+                    class="btn-primary auth-submit">
+
+                Save preferences and continue
+
+            </button>
+
+        </form>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/onboarding.js') }}"
+        defer></script>
+
+{% endblock %}

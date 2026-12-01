@@ -1,0 +1,23 @@
+/* StudyWise accessibility refinement: native controls remain authoritative. */
+:root { --sw-focus-ring: #4338ca; }
+[data-theme="dark"] { --sw-focus-ring: #c7d2fe; }
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 3px solid var(--sw-focus-ring); outline-offset: 3px; }
+.sw-sidebar :focus-visible { outline-color: #c7d2fe; }
+#main-content { scroll-margin-top: 90px; }
+.skip-link:focus { position: fixed; inset: 8px auto auto 8px; z-index: 10000; padding: 12px 16px; background: #142039; color: white; transform: none; clip: auto; width: auto; height: auto; }
+:where(input,select,textarea) { max-width: 100%; }
+:where(button,summary) { overflow-wrap: anywhere; }
+.sw-shell > #main-content { min-width: 0; }
+@media (max-width: 600px) {
+  #main-content { scroll-margin-top: 12px; }
+  .sw-workspace :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea) { font-size: 16px; }
+  .sw-mobile-nav .sw-nav { grid-template-columns: minmax(0,1fr); }
+  .sw-signout button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@media (forced-colors: active) {
+  :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 3px solid Highlight; }
+  .sw-nav a[aria-current="page"] { border: 2px solid Highlight; }
+}

@@ -1,0 +1,5 @@
+/* Page-entry animation only; keep focus, hover, timer and modal effects. */
+.sw-workspace .planning-card,
+.sw-workspace .animate-in {
+  animation: none !important;
+}

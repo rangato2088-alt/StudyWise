@@ -1,0 +1,32 @@
+{% macro tool_icon(kind) %}
+<svg class="sw-tool-illustration" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+    {% if kind == 'calendar' %}
+    <rect x="8" y="13" width="48" height="43" rx="9" fill="currentColor" opacity=".12"/>
+    <rect x="10" y="15" width="44" height="39" rx="7" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M10 27h44M21 9v12M43 9v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="17" y="33" width="10" height="6" rx="2" fill="currentColor" opacity=".35"/><rect x="30" y="33" width="17" height="6" rx="2" fill="currentColor"/><rect x="17" y="43" width="19" height="5" rx="2" fill="currentColor" opacity=".5"/>
+    {% elif kind == 'availability' %}
+    <circle cx="28" cy="30" r="22" fill="currentColor" opacity=".12"/><circle cx="28" cy="30" r="19" stroke="currentColor" stroke-width="2.5"/><path d="M28 18v13l9 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="46" cy="46" r="13" fill="currentColor"/><path d="m40 46 4 4 8-9" stroke="var(--sw-tool-check, white)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    {% else %}
+    <rect x="9" y="10" width="46" height="44" rx="10" fill="currentColor" opacity=".12"/><path d="M17 46h30M20 41V21" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" opacity=".6"/>
+    <path d="m22 38 8-8 8 5 10-15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m30 30 7-7 9 3" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 4" stroke-linecap="round"/><circle cx="48" cy="20" r="3.5" fill="currentColor"/><path d="M48 7v8M44 11h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    {% endif %}
+</svg>
+{% endmacro %}
+
+{% macro tool_card(kind, label, description, href, test_id='') %}
+<a class="sw-tool-card sw-tool-{{ kind }}" href="{{ href }}"{% if test_id %} data-testid="{{ test_id }}"{% endif %}>
+    <span class="sw-tool-art">{{ tool_icon(kind) }}</span>
+    <span class="sw-tool-copy"><strong>{{ label }}</strong><small>{{ description }}</small></span>
+    <svg class="sw-tool-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</a>
+{% endmacro %}
+
+{% macro planning_tools(period, current='', compact=false, calendar_entry=false) %}
+<div class="sw-tool-grid{% if compact %} sw-tool-grid-compact{% endif %}">
+    {% if current != 'calendar' %}{{ tool_card('calendar', 'Open calendar', 'View study sessions and your schedule.', url_for('schedules.index', period_id=period.period_id)) }}{% endif %}
+    {{ tool_card('availability', 'Availability', 'Manage when you can study.', url_for('availability.index', period_id=period.period_id)) }}
+    {{ tool_card('simulator', 'What-if simulator', 'Explore changes before applying them.', url_for('what_if.index', period_id=period.period_id), 'what-if-entry' if calendar_entry else '') }}
+</div>
+{% endmacro %}
