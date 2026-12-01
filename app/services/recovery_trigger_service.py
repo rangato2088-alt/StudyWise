@@ -205,6 +205,12 @@ def get_recovery_triggers(
 
         reasons.append("MISSED_SESSIONS")
 
+    # A verified early session may leave the workload unchanged (No progress).
+    # Its old reservation still needs replacement, even without a revision bump.
+    if any(item["status"] == "RECORDED" and item["start_at_utc"] > now
+           for item in assessments):
+        reasons.append("USED_FUTURE_SESSIONS")
+
     if obsolete:
 
         reasons.append("OBSOLETE_SESSIONS")

@@ -1,0 +1,175 @@
+{% macro cal_icon(name) -%}
+{% set paths = {'book':'M12 5v16M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z','coffee':'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 4h-2M7 2v3M12 2v3M3 22h17','shield':'M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6','layers':'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5','file':'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8','history':'M3 12a9 9 0 1 1 3 7M3 4v8h8M12 7v5l4 3','x':'M6 6l12 12M18 6L6 18'} %}
+<svg class="sw-cal-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro calendar_blocks(blocks) %}
+<div class="sw-calendar" data-sw-calendar>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar_v6.css') }}">
+<script src="{{ url_for('static', filename='js/calendar_v6.js') }}" defer></script>
+<div class="sw-cal-tools" hidden>
+  <div class="sw-cal-nav" role="group" aria-label="Calendar date navigation">
+    <button type="button" data-cal-prev aria-label="Previous date range">Previous</button>
+    <button type="button" data-cal-next aria-label="Next date range">Next</button>
+    <button type="button" data-cal-today>Today</button>
+  </div>
+  <label>View <select data-cal-view><option value="all">Timeline · All dates</option><option value="week">Week</option><option value="day">Day agenda</option><option value="month">Month overview</option></select></label>
+  <label>Date <input type="date" data-cal-date></label>
+  <label>Sessions <select data-cal-kind><option value="all">All sessions</option><option value="study">Study</option><option value="break">Break</option><option value="reserve">Reserve</option><option value="locked">Locked study sessions</option></select></label>
+  <label>Search <input type="search" data-cal-search placeholder="Task or session name" autocomplete="off"></label>
+  <p data-cal-status role="status" aria-live="polite"></p>
+</div>
+
+<div class="schedule-legend">
+
+    <span class="legend-study">Study</span>
+    <span class="legend-break">Break</span>
+    <span class="legend-reserve">Reserve</span>
+
+</div>
+
+<div class="sw-cal-month" data-cal-month hidden></div>
+{% for date, daily_blocks in blocks | groupby("local_date") %}
+
+<section class="schedule-day" data-cal-day="{{ date }}">
+
+    {% set totals = namespace(study=0, breaks=0, reserve=0) %}
+    {% for item in daily_blocks %}{% if item.block_kind == 'STUDY' %}{% set totals.study = totals.study + item.duration_minutes %}{% elif item.block_kind == 'BREAK' %}{% set totals.breaks = totals.breaks + item.duration_minutes %}{% elif item.block_kind == 'RESERVE' %}{% set totals.reserve = totals.reserve + item.duration_minutes %}{% endif %}{% endfor %}
+    <header class="sw-cal-day-head">
+        <div class="sw-cal-date-tile" aria-hidden="true">{{ (date | string)[8:10] }}</div>
+        <div><h3>{{ daily_blocks[0].date_label }}</h3><p>{{ totals.study }}m focus · {{ totals.breaks }}m break · {{ totals.reserve }}m reserve</p></div>
+        <span class="sw-cal-day-total">{{ totals.study + totals.breaks + totals.reserve }}m total</span>
+        {% if totals.study + totals.breaks + totals.reserve > 0 %}<div class="sw-cal-day-bar" aria-hidden="true"><span class="sw-cal-segment-study" style="flex-grow:{{ totals.study }}"></span><span class="sw-cal-segment-break" style="flex-grow:{{ totals.breaks }}"></span><span class="sw-cal-segment-reserve" style="flex-grow:{{ totals.reserve }}"></span></div>{% endif %}
+    </header>
+
+    {% for block in daily_blocks %}
+
+    <article class="calendar-block
+                    calendar-{{ block.block_kind | lower }}" data-cal-block="{{ block.block_kind | lower }}" data-cal-locked="{{ 'yes' if block.is_locked is defined and block.is_locked else 'no' }}" data-cal-duration="{{ block.duration_minutes }}">
+
+        <div class="calendar-time">
+
+            <strong>{{ block.start_label }}</strong>
+
+            <span>{{ block.end_label }}</span>
+
+        </div>
+
+        <div class="calendar-description">
+            <div class="sw-cal-session-title"><span class="sw-cal-icon">{{ cal_icon('book' if block.block_kind == 'STUDY' else 'coffee' if block.block_kind == 'BREAK' else 'shield') }}</span><strong data-cal-title>{{ block.title }}</strong></div>
+
+            <span>
+                {{ block.duration_minutes }} minutes
+            </span>
+
+        </div>
+        <div class="sw-cal-session-actions">
+            {% if block.block_kind == "STUDY"
+                and block.approved_block_id is defined
+                and block.approved_block_id
+                and block.can_start is defined
+                and block.can_start %}
+
+            <form method="post"
+                  class="calendar-start-form"
+                  action="{{ url_for('study_timer.start') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="task_id"
+                       value="{{ block.task_id }}">
+
+                <input type="hidden"
+                       name="approved_block_id"
+                       value="{{ block.approved_block_id }}">
+
+                <input type="hidden"
+                       name="event_uuid"
+                       value="{{ block.event_uuid }}">
+
+                <button type="submit"
+                        class="schedule-button">
+
+                    Start study
+
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        {% if block.is_locked is defined
+            and block.is_locked %}
+
+        <span class="calendar-lock-status"
+              data-testid="locked-status">
+
+            &#128274; Locked
+
+        </span>
+
+        {% endif %}
+
+        {% if block.can_change_lock is defined
+            and block.can_change_lock %}
+
+        <form method="post"
+              class="calendar-lock-form"
+              data-block-id="{{ block.approved_block_id }}"
+              action="{{ url_for(
+                  'schedules.change_calendar_lock',
+                  block_id=block.approved_block_id
+              ) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="event_kind"
+                   value="{{ 'UNLOCK' if block.is_locked else 'LOCK' }}">
+
+            <button type="submit"
+                    class="schedule-secondary-button">
+
+                {{ "Unlock session" if block.is_locked
+                   else "Lock session" }}
+
+            </button>
+
+        </form>
+
+        {% endif %}
+
+        <span class="calendar-kind">
+
+            {{ block.block_kind | title }}
+
+        </span>
+        </div>
+    </article>
+
+    {% endfor %}
+
+</section>
+
+{% else %}
+
+<div class="schedule-empty">
+
+    <h3>No scheduled sessions</h3>
+
+    <p>
+        Add academic tasks and future availability
+        to generate your study plan.
+    </p>
+
+</div>
+
+{% endfor %}
+
+</div>
+{% endmacro %}

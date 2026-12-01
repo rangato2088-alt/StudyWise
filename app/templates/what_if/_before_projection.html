@@ -1,0 +1,44 @@
+{% from 'what_if/_ui.html' import icon, duration %}
+{% macro before_projection(rows) %}
+{% set study = rows|selectattr('block_kind','equalto','STUDY')|list %}
+{% set breaks = rows|selectattr('block_kind','equalto','BREAK')|list %}
+{% set reserve = rows|selectattr('block_kind','equalto','RESERVE')|list %}
+{% set days = rows|groupby('local_date') %}
+<div class="wic wib" data-wib-root>
+  <div class="wib-intro">{{ icon('shield') }}<div><strong>Before projection · Read-only</strong><p>Recalculated using unchanged inputs. This is not your approved calendar. Compare it with the simulated result to understand the impact of your changes.</p></div></div>
+  <div class="wic-summary wib-summary" aria-label="Whole before projection">
+    {% for label,value,glyph in [('Scheduled focus',duration(study|sum(attribute='duration_minutes')),'workload'),('Suggested breaks',duration(breaks|sum(attribute='duration_minutes')),'clock'),('Study sessions',study|length,'scenario'),('Scheduled dates',days|length,'availability')] %}
+    <div class="wic-count">{{ icon(glyph) }}<div><strong>{{ value }}</strong><span>{{ label }}</span></div></div>
+    {% endfor %}
+  </div>
+  <div class="wic-controls" data-wib-controls hidden>
+    <div class="wic-control-top"><div class="wic-segment" role="group" aria-label="Before projection view"><button type="button" data-wib-mode="timeline" aria-pressed="true">{{ icon('availability') }} Timeline</button><button type="button" data-wib-mode="days" aria-pressed="false">{{ icon('workload') }} Day overview</button></div></div>
+    <div class="wic-filter-grid">
+      <label>Date<select data-wib-date><option value="">All dates</option>{% for date,blocks in days %}<option value="{{ date }}">{{ blocks[0].date_label }}</option>{% endfor %}</select></label>
+      <label>Task or study unit<select data-wib-task><option value="">All tasks</option></select></label>
+      <label>Session type<select data-wib-kind><option value="">All types</option><option value="study">Study</option><option value="break">Break</option>{% if reserve %}<option value="reserve">Reserve</option>{% endif %}</select></label>
+      <label>Search<input type="search" data-wib-search placeholder="Find a task or session"></label>
+      <button type="button" class="wi-button wi-secondary" data-wib-reset>Reset filters</button>
+    </div><p class="wic-explain" data-wib-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="wic-legend"><span><i data-kind="study"></i> Study</span><span><i data-kind="break"></i> Break</span>{% if reserve %}<span><i data-kind="reserve"></i> Reserve</span>{% endif %}<span class="wic-legend-note">Reserve capacity is reported in the time summary.</span></div>
+  <div class="wic-days" data-wib-days>
+    {% for date,blocks in days %}
+    {% set ordered = blocks|sort(attribute='start_at_utc') %}
+    <section class="wic-day wib-day" data-wib-day="{{ date }}">
+      <h4>{{ blocks[0].date_label }}</h4>
+      <div class="wic-day-column">
+        <div class="wib-day-totals" data-wib-totals><span data-wib-count>{{ blocks|length }} blocks</span><span>Focus <strong data-wib-focus>{{ duration(blocks|selectattr('block_kind','equalto','STUDY')|sum(attribute='duration_minutes')) }}</strong></span><span>Break <strong data-wib-break>{{ duration(blocks|selectattr('block_kind','equalto','BREAK')|sum(attribute='duration_minutes')) }}</strong></span>{% if reserve %}<span>Reserve <strong data-wib-reserve>{{ duration(blocks|selectattr('block_kind','equalto','RESERVE')|sum(attribute='duration_minutes')) }}</strong></span>{% endif %}</div>
+        <div class="wib-meter" data-wib-meter hidden><progress class="wic-density-bar" data-wib-bar max="1" value="0" aria-label="{{ blocks[0].date_label }} scheduled focus minutes"></progress></div>
+        <div class="wic-blocks" data-wib-list>
+          {% for b in ordered %}<article class="wic-block wic-kind-{{ b.block_kind|lower }}" data-wib-block data-kind="{{ b.block_kind|lower }}" data-task="{{ b.task_id|default('',true) }}" data-title="{{ b.title }}" data-minutes="{{ b.duration_minutes }}">
+            <div class="wic-time"><strong>{{ b.start_label }}</strong><span>{{ b.end_label }}</span></div><div class="wic-block-main"><strong>{{ b.title }}</strong><div class="wic-block-meta"><span>{{ duration(b.duration_minutes) }}</span>{% if b.is_locked|default(false) %}<span class="wic-lock">&#128274; Locked</span>{% endif %}</div></div><span class="wic-type">{{ b.block_kind|title }}</span>
+          </article>{% endfor %}
+        </div>
+      </div>
+    </section>
+    {% else %}<p class="wic-empty">No calendar blocks in this before projection.</p>{% endfor %}
+    <p class="wic-empty" data-wib-empty hidden>No projection blocks match these filters.</p>
+  </div>
+</div>
+{% endmacro %}

@@ -7,13 +7,13 @@
 <span class="wi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ paths[kind] }}"/></svg></span>
 {% endmacro %}
 {% macro hero(title, description) %}
-<section class="wi-hero"><div class="wi-hero-art"><img src="{{ url_for('static',filename='images/what_if_planning.webp') }}" alt="" width="510" height="194"></div><div><span class="wi-eyebrow">{{ icon('shield') }} Safe simulation · Free feature</span><h2>{{ title }}</h2><p>{{ description }}</p></div></section>
+<section class="wi-hero wi-simple-hero"><div class="wi-hero-mark">{{ icon('shield') }}</div><div><span class="wi-eyebrow">Simulation only · Free feature</span><h2>{{ title }}</h2><p>{{ description }}</p></div></section>
 {% endmacro %}
 {% macro steps(current) %}
-<ol class="wi-steps" aria-label="Simulation workflow">{% for label,desc in [('Create scenario','Name the plan'),('Adjust inputs','Choose changes'),('Compare outcome','Review the projection'),('Apply only if suitable','Confirm your decision')] %}<li{% if loop.index == current %} aria-current="step"{% endif %}><span class="wi-step-number">{{ '✓' if loop.index < current else loop.index }}</span><div><strong>{{ label }}</strong><small>{{ desc }}</small></div></li>{% endfor %}</ol>
+<ol class="wi-steps" aria-label="Simulation workflow">{% for label,desc in [('Choose scenario','Name your experiment'),('Enter changes','Save scenario inputs'),('Review results','Compare without applying')] %}<li{% if loop.index == current %} aria-current="step"{% endif %}><span class="wi-step-number">{{ '✓' if loop.index < current else loop.index }}</span><div><strong>{{ label }}</strong><small>{{ desc }}</small></div></li>{% endfor %}</ol>
 {% endmacro %}
 {% macro heading(kind,title,description='') %}<div class="wi-card-heading">{{ icon(kind) }}<div><h2>{{ title }}</h2>{% if description %}<p>{{ description }}</p>{% endif %}</div></div>{% endmacro %}
-{% macro status(value) %}<span class="wi-status" data-state="{{ value }}">{{ value | replace('_',' ') | title }}</span>{% endmacro %}
+{% macro status(value) %}<span class="wi-status" data-state="{{ value }}">{{ {'READY':'Saved','PREVIEWED':'Simulated','STALE':'Earlier snapshot','APPLIED':'Previously applied','APPROVED':'Previously approved'}.get(value, value | replace('_',' ') | title) }}</span>{% endmacro %}
 {% macro duration(value) %}{% set v=value|int %}{{ '−' if v < 0 else '' }}{{ (v|abs)//60 }}h {{ '%02d'|format((v|abs)%60) }}m{% endmacro %}
 {% macro begin(action) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
 {% macro remove(action,id=none,label='Remove') %}<form method="post" class="wi-remove">{{ begin(action) }}{% if id is not none %}<input type="hidden" name="id" value="{{ id }}">{% endif %}<button class="wi-button wi-secondary" type="submit">{{ label }}</button></form>{% endmacro %}

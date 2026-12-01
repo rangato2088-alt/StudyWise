@@ -1,5 +1,5 @@
 benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
-projected_scheduling,1,2.0055,2.0116,2.1691,2.0116,20112
-projected_scheduling,5,4.2928,4.1843,4.2679,4.2679,39736
-projected_scheduling,10,5.4078,5.3952,5.4065,5.4065,50240
-projected_scheduling,20,7.7174,7.8857,7.7196,7.7196,73936
+projected_scheduling,1,1.9947,2.0966,2.0865,2.0865,20168
+projected_scheduling,5,4.2755,4.2168,4.412,4.2755,39792
+projected_scheduling,10,5.3061,5.3989,5.3776,5.3776,50240
+projected_scheduling,20,7.5836,9.2873,8.523,8.523,73936

@@ -63,12 +63,24 @@ def test_read_only_scenario(render,status,period):
     assert 'data-testid="scenario-workload"' not in html
 
 @pytest.mark.parametrize('stale,applied',[(False,False),(True,False),(True,True)])
-def test_approval_gate(render,stale,applied):
+def test_simulation_is_always_read_only(render,stale,applied):
     row=dict(title='Exam',state='AT_RISK',reason='Limited capacity',recommended_action='Review availability')
     metrics=dict(scheduled_focus_minutes=90)
     c=dict(baseline=dict(metrics=metrics,risks={'1':row}),simulated=dict(metrics=metrics,risks={'1':row},risk_counts={'AT_RISK':1}),metric_deltas={'scheduled_focus_minutes':0},risk_changes=[dict(before=row,after=row)],calendar_change_counts={'ADD':1,'REMOVE':1,'KEEP':0})
     html=render('preview',result=dict(proposal_status='APPROVED' if applied else 'READY',scenario_status='APPLIED' if applied else 'PREVIEWED',proposal_id=1,scenario_id=1,is_stale=stale,stale_reasons=['NOT_CURRENT_PREVIEW'],summary={'applied_version_id':2}),c=c,can_apply=not stale,needs_availability=True,can_postpone=True,approved=[],simulated=[],baseline=[],placements=explain(changes([block('08:00','08:30')],[block('09:00','09:30')])))
     assert 'Matched moves (1)' in html and 'Exam' in html
-    assert ('data-testid="what-if-apply"' in html)==(not stale and not applied)
+    assert 'data-testid="what-if-apply"' not in html
+    assert 'data-testid="recommendation-approve"' not in html
+    assert ('data-testid="what-if-read-only"' in html)==(not applied)
     assert ('data-testid="what-if-stale"' in html)==(stale and not applied)
-    if not stale: assert 'name="availability_confirmed"' in html and 'name="postponement_confirmed"' in html
+    assert 'name="availability_confirmed"' not in html and 'name="postponement_confirmed"' not in html
+
+
+def test_recommendation_review_has_separate_approval(render):
+    metrics=dict(scheduled_focus_minutes=90)
+    c=dict(baseline=dict(metrics=metrics),simulated=dict(metrics=metrics),risk_changes=[])
+    result=dict(proposal_status='READY',scenario_status='PREVIEWED',proposal_id=1,scenario_id=1,is_stale=False)
+    html=render('preview',result=result,c=c,recommendation_mode=True,can_recommendation_approve=True,approved=[],simulated=[],baseline=[])
+    assert 'data-testid="recommendation-approve"' in html
+    assert 'action="/recommendations.approve_preview"' in html
+    assert 'data-testid="what-if-apply"' not in html

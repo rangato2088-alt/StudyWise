@@ -4,6 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 
 from app.extensions import db
+from app.services.reviewed_session_service import load_reviewed_block_ids
 from app.services.schedule_persistence_service import execute, utc_now
 from app.services.what_if_scenario_service import (
     lock_owned_scenario, validate_editable_scenario,
@@ -139,10 +140,12 @@ def load_locked_snapshot(user_id, scenario_id):
             ON ab.approved_block_id = ws.approved_block_id
             WHERE ab.version_id = :version_id FOR UPDATE''', vp)
         used = {r['approved_block_id'] for r in sessions}
+        reviewed = load_reviewed_block_ids(execute, version['version_id'], now, lock=True)
         for block in blocks:
             bid = block['approved_block_id']
             block['is_locked'] = latest.get(bid, {}).get('event_kind') == 'LOCK'
             block['has_activity'] = bid in used
+            block['activity_reviewed'] = bid in reviewed
     capacity = rows('''SELECT * FROM capacity_segments WHERE period_id = :period_id
         ORDER BY start_at_utc, capacity_segment_id FOR UPDATE''', params)
     pending = rows('''SELECT ws.session_id FROM work_sessions ws

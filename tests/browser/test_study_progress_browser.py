@@ -479,13 +479,9 @@ def test_complete_progress_workflow(
         'input[name="outcome"][value="PARTIAL"]'
     ).check()
 
-    expect(
-        page.locator("#remaining_minutes_minutes")
-    ).to_be_visible()
-
-    expect(
-        page.locator("#remaining_minutes_minutes")
-    ).to_be_enabled()
+    for field_id in ("#remaining_minutes_hours", "#remaining_minutes_minutes"):
+        expect(page.locator(field_id)).to_be_visible()
+        expect(page.locator(field_id)).to_be_enabled()
 
     print("CHECK 4 PASSED: Partial workload field")
 
@@ -501,9 +497,8 @@ def test_complete_progress_workflow(
         page.locator("#updated-workload")
     ).to_have_text("0 minutes")
 
-    expect(
-        page.locator("#remaining_minutes_minutes")
-    ).to_be_hidden()
+    for field_id in ("#remaining_minutes_hours", "#remaining_minutes_minutes"):
+        expect(page.locator(field_id)).to_be_hidden()
 
     print("CHECK 5 PASSED: Completed workload preview")
 
@@ -519,6 +514,9 @@ def test_complete_progress_workflow(
     page.locator(
         "#remaining_minutes_minutes"
     ).fill("35")
+
+    # The hidden total is the real value submitted to the backend.
+    expect(page.locator("#remaining_minutes")).to_have_value("35")
 
     expect(
         page.locator("#updated-workload")
@@ -641,10 +639,10 @@ def test_complete_progress_workflow(
         f"{live_server}/academic-dashboard/"
     )
 
-    workload_card = page.locator(
-        ".schedule-stats article"
-    ).filter(
-        has_text="Remaining workload"
+    workload_card = page.get_by_role(
+        "region", name="Academic overview", exact=True
+    ).get_by_role(
+        "link", name=re.compile(r"^Remaining workload\b")
     )
 
     expect(

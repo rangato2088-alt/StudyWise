@@ -9,7 +9,7 @@ def test_simulator_template(name):
     source=template(name)
     Environment().parse(source)
     assert 'css/simulator_workspace.css' in source
-@pytest.mark.parametrize('name,marker',[('index','scenario-create'),('detail','scenario-generate'),('detail','scenario-discard'),('preview','what-if-apply'),('preview','availability_confirmed'),('preview','postponement_confirmed')])
+@pytest.mark.parametrize('name,marker',[('index','scenario-create'),('detail','scenario-generate'),('detail','scenario-discard'),('preview','what-if-read-only'),('preview','wi-metric-pair'),('preview','wi-calendars')])
 def test_existing_controls(name,marker):
     assert marker in template(name)
 def test_comparison_design():

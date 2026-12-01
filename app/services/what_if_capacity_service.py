@@ -90,6 +90,14 @@ def build_scenario_capacity(snapshot, *, apply_adjustments=True):
     now = snapshot.captured_at_utc
     original = future_intervals([(r['start_at_utc'], r['end_at_utc'])
                                  for r in snapshot.availability], now)
+    # Never promise the remainder of a currently running calendar window.
+    # This is a read-only exclusion, applied identically to both projections.
+    ongoing = tuple((minute_ceiling(now), minute_ceiling(b['end_at_utc']))
+        for b in snapshot.approved_blocks
+        if b['block_kind'] in ('STUDY', 'BREAK')
+        and b['start_at_utc'] <= now < b['end_at_utc']
+        and minute_ceiling(now) < minute_ceiling(b['end_at_utc']))
+    original = subtract_intervals(original, ongoing)
     percent = snapshot.period['allocation_percent']
     validate_allocation(percent)
     proposed_percent = percent
@@ -118,6 +126,7 @@ def build_scenario_capacity(snapshot, *, apply_adjustments=True):
             else:
                 raise ValueError('Invalid scenario availability adjustment.')
     available_before_missed = subtract_intervals(merge_intervals((*original,*additions)), removals)
+    available_before_missed = subtract_intervals(available_before_missed, ongoing)
     missed = missed_intervals(snapshot) if apply_adjustments else ()
     effective = subtract_intervals(available_before_missed, missed)
     # A simulation must not silently remove a future student lock.

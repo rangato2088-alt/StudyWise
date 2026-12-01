@@ -41,3 +41,25 @@ def test_quick_actions(render):
 def test_no_approved_calendar(render):
     h=render(calendars=[dict(period_id=1,start_date='2026-11-27',end_date='2026-12-03',period_status='DRAFT',version_id=None)])
     assert 'No approved schedule yet.' in h
+
+
+def test_v7_spotlight_and_navigation(render):
+    html=render(upcoming=[dict(title='Next exam',subtask_title='Revision',local_start=datetime(2026,11,27,9),local_end=datetime(2026,11,27,9,25),period_id=12)])
+    assert 'UP NEXT' in html and 'Next exam' in html and '25m block' in html
+    assert 'Open session calendar' in html and '/schedules.index/12' in html
+    assert '/what_if.workspace_entry/' in html and '/availability.workspace_entry/' in html
+
+
+def test_v7_read_only_filter_markup(render):
+    html=render(deadlines=[dict(title='Essay',main_task_id=5,local_deadline=datetime(2026,11,26,12),remaining_minutes=60,overdue=True)])
+    assert 'data-sd-deadline="overdue"' in html and 'data-sd-filter="overdue"' in html
+    assert 'aria-pressed="true"' in html and 'academic_dashboard_v7.js' in html
+    assert 'toggleTaskCompletion' not in html and 'resetDemoTasks' not in html
+    assert 'data-sd-controls hidden' in html
+
+
+def test_v7_hero_missing_optional_date(render):
+    # Legacy fixtures may omit this optional display field; never fabricate a date.
+    html=render(local_date=None)
+    assert 'Academic dashboard' in html and 'Asia/Colombo' in html
+    assert 'No upcoming sessions' in html

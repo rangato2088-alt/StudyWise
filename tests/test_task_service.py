@@ -326,17 +326,47 @@ def test_group_requires_subtasks(students):
         )
 
 
-def test_standalone_rejects_subtasks(students, task):
+@pytest.mark.parametrize("state,minutes", [("NOT_STARTED", 120), ("IN_PROGRESS", 75), ("COMPLETED", 0)])
+def test_standalone_accepts_subtasks_preserving_original(students, task, state, minutes):
+    user_id = students[0]
+    original = get_executable_tasks(user_id, task.main_task_id)[0]
+    original_id = original.task_id
+    original.progress_state = state
+    original.remaining_focus_minutes = minutes
+    original.completed_at_utc = datetime.now(timezone.utc).replace(tzinfo=None) if state == "COMPLETED" else None
+    db.session.commit()
+    completed_at = original.completed_at_utc
+    added = add_subtask(user_id, task.main_task_id, "Additional work", 30, 3)
+    summary = get_task_summary(user_id, task.main_task_id)
+    assert summary["main_task"].task_kind == "GROUP"
+    assert summary["unit_count"] == 2
+    assert summary["total_remaining_focus_minutes"] == minutes + 30
+    retained = get_executable_task(user_id, original_id)
+    assert retained.unit_kind == "SUBTASK"
+    assert retained.subtask_title == task.title
+    assert retained.remaining_focus_minutes == minutes
+    assert retained.progress_state == state
+    assert retained.completed_at_utc == completed_at
+    assert retained.difficulty == 3 and retained.splitting_allowed
+    assert added.task_id != original_id
+    assert added.unit_kind == "SUBTASK" and added.progress_state == "NOT_STARTED"
+    add_subtask(user_id, task.main_task_id, "Second addition", 15, 2)
+    assert get_task_summary(user_id, task.main_task_id)["unit_count"] == 3
 
+
+def test_invalid_subtask_does_not_convert_standalone(students, task):
     with pytest.raises(ValueError):
+        add_subtask(students[0], task.main_task_id, "Invalid work", 0, 3)
+    summary = get_task_summary(students[0], task.main_task_id)
+    assert summary["main_task"].task_kind == "STANDALONE"
+    assert summary["unit_count"] == 1
+    assert summary["total_remaining_focus_minutes"] == 120
 
-        add_subtask(
-            user_id=students[0],
-            main_task_id=task.main_task_id,
-            subtask_title="Invalid Subtask",
-            remaining_focus_minutes=30,
-            difficulty=3
-        )
+
+def test_other_student_cannot_convert_standalone(students, task):
+    with pytest.raises(ValueError):
+        add_subtask(students[1], task.main_task_id, "Not mine", 30, 3)
+    assert get_task_summary(students[0], task.main_task_id)["main_task"].task_kind == "STANDALONE"
 
 
 # ========================================

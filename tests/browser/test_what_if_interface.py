@@ -41,6 +41,7 @@ def test_allocation_ui(student,logged_in_page):
 
 def test_workload_ui(student,logged_in_page):
     sid=detail(logged_in_page,student)
+    logged_in_page.locator('#wi-workload > summary').click()
     form=logged_in_page.get_by_test_id('scenario-workload')
     form.locator('[name=task_id]').select_option(str(student['task_id']))
     form.locator('[data-sw-duration-part=hours]').fill('1')
@@ -52,6 +53,7 @@ def test_workload_ui(student,logged_in_page):
 
 def test_hypothetical_ui(student,logged_in_page):
     sid=detail(logged_in_page,student)
+    logged_in_page.locator('#wi-task > summary').click()
     form=logged_in_page.get_by_test_id('scenario-hypothetical')
     form.locator('[name=title]').fill('New assignment')
     form.locator('[name=task_type_id]').select_option('1')
@@ -65,6 +67,7 @@ def test_hypothetical_ui(student,logged_in_page):
 
 def test_missed_ui(student,logged_in_page):
     sid=detail(logged_in_page,student)
+    logged_in_page.locator('#wi-missed > summary').click()
     form=logged_in_page.get_by_test_id('scenario-missed')
     form.get_by_role('button').click()
     db.session.rollback()

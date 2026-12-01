@@ -1,5 +1,5 @@
 benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
-avl_insert_and_inorder,100,1.2146,1.362,1.3732,1.362,18064
-avl_insert_and_inorder,500,6.4603,5.3862,5.1646,5.3862,83760
-avl_insert_and_inorder,1000,11.2557,15.8096,11.1863,11.2557,132144
-avl_insert_and_inorder,5000,63.8376,70.6348,64.3291,64.3291,754288
+avl_insert_and_inorder,100,0.9495,0.6733,0.6647,0.6733,18064
+avl_insert_and_inorder,500,5.4613,4.9329,4.9627,4.9627,79792
+avl_insert_and_inorder,1000,11.2335,11.3428,11.7365,11.3428,134192
+avl_insert_and_inorder,5000,75.5073,63.6373,63.055,63.6373,882224

@@ -748,7 +748,7 @@ def update_main_task(
 
 
 # ========================================
-# ADD SUBTASK TO EXISTING GROUP TASK
+# ADD SUBTASK TO ANY EXISTING ACADEMIC TASK
 # ========================================
 
 def add_subtask(
@@ -771,13 +771,6 @@ def add_subtask(
             main_task_id
         )
 
-        if parent.task_kind != "GROUP":
-
-            raise ValueError(
-                "Subtasks can only be added "
-                "to group tasks."
-            )
-
         values = prepare_subtask_values({
 
             "subtask_title": subtask_title,
@@ -795,6 +788,21 @@ def add_subtask(
                 other_task_type_name
 
         })
+
+        # Preserve the original executable ID and all recorded work. The
+        # student lock serializes this conversion with scheduling and progress.
+        if parent.task_kind == "STANDALONE":
+            units = get_executable_tasks(user_id, main_task_id)
+            if len(units) != 1:
+                raise ValueError("Standalone task must have exactly one study unit.")
+            original = lock_executable_task(main_task_id, units[0].task_id)
+            if original.unit_kind != "STANDALONE":
+                raise ValueError("Invalid standalone task structure.")
+            original.unit_kind = "SUBTASK"
+            original.subtask_title = parent.title
+            parent.task_kind = "GROUP"
+        elif parent.task_kind != "GROUP":
+            raise ValueError("Invalid task structure.")
 
         subtask = ExecutableTask(
 

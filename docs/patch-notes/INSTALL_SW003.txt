@@ -1,0 +1,47 @@
+StudyWise SW-003 — Reviewed Early Session Reconciliation
+
+Install after SW001, What-if V5 and V5.1. This patch changes seven service
+files (one new) and adds two regression test files. No database migration.
+Stop the Flask server, back up app and tests and export the MySQL database.
+Extract ZIP at StudyWise project root. Keep all existing UI files.
+
+Focused tests:
+.\.venv\Scripts\python.exe -m pytest tests/test_reviewed_future_sessions.py tests/test_what_if_read_only_examples.py tests/test_recovery_capacity_reconciler.py tests/test_retained_session_reconciler.py tests/test_missed_session_detector.py -q -x
+
+MySQL integration tests (existing disposable test fixtures):
+.\.venv\Scripts\python.exe -m pytest tests/browser/test_early_session_reconciliation.py tests/browser/test_recovery_approval_service.py tests/browser/test_what_if_engine.py -q -x
+
+Full regression (use the existing test DB configuration):
+.\.venv\Scripts\python.exe -m pytest tests -q -x
+
+Start:
+.\.venv\Scripts\python.exe run.py
+
+Manual verification: finish any active timer and confirm all progress reviews.
+Generate a fresh recovery proposal (do not reuse the prior failed proposal).
+Review and approve it. Verify prior logs remain and remaining workload is correct.
+Open What-if and run a fresh scenario. Verify approved version and ledger do not change.
+Try Partial, Completed, and No progress separately on disposable data.
+
+Safety and limitations:
+- A future block is releasable only when every linked session is FINALIZED,
+  has a VERIFIED log, and has closed by the snapshot time. Its scheduled start
+  must still be in the future. The old block and all work logs are retained.
+- The unused future reservation is released once in the existing approval
+  transaction. No actual work is counted as consumption of a future interval.
+- Actual elapsed capacity settlement uses the existing historical rules. This
+  patch does not introduce charging for unlinked or off-calendar study time.
+- Recovery still blocks a current scheduled window until it ends, active or
+  pending reviews, uncertain activity, conflicting student locks, and malformed
+  ledger reservations. No automatic unlocking, no deleting history.
+- What-if can exclude a current study/break window from both projections if
+  there is no pending/unverified activity, but cannot rebook that window.
+  What-if is read-only except its own saved scenario results. Premium atomic
+  approval and restore workflows retain their existing stricter checks.
+- Previous saved What-if comparisons may be flagged stale because reviewed
+  activity is included in the snapshot fingerprint; run again if necessary.
+- Offline tests: 104 passed with Flask/DB import boundaries stubbed; real
+  scheduling and reconciliation code exercised. SQL release writes mocked.
+  Full MySQL and Flask integration are not executed in the build environment.
+- Source basis: StudyWise_UI_Upgrade_Source.zip + SW001 + What-if V4/V5/V5.1
+  and subsequent task patch. No changes to UI, priority formula or schema.

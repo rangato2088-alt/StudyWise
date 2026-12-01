@@ -14,8 +14,10 @@ def simulate_snapshot(snapshot, *, apply_adjustments=True, placement_guard=None)
     now = snapshot.captured_at_utc
     for row in snapshot.approved_blocks:
         if row['block_kind'] in ('STUDY', 'BREAK') and row['end_at_utc'] > now:
-            if row['start_at_utc'] <= now or row['has_activity']:
-                raise ValueError('Ongoing or previously used future sessions require review.')
+            if row['has_activity'] and not row.get('activity_reviewed', False):
+                raise ValueError('Previously used future or current sessions require verified progress review.')
+            if row['start_at_utc'] > now and row['has_activity'] and row['is_locked']:
+                raise ValueError('Previously used future session conflicts with a student lock.')
     capacity = build_scenario_capacity(snapshot, apply_adjustments=apply_adjustments)
     provider = capacity['provider']
     foundation = build_scenario_foundation(snapshot, provider,

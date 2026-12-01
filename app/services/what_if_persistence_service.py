@@ -25,14 +25,38 @@ def fingerprint(snapshot):
     return hashlib.sha256(json.dumps(encode(payload),sort_keys=True,ensure_ascii=True).encode()).hexdigest()
 
 
+# MySQL TEXT has a 65,535-byte limit. The migration widens the shared
+# summary column to MEDIUMTEXT without altering existing JSON records.
+LEGACY_TEXT_LIMIT = 65_535
+MAX_PREVIEW_BYTES = 4 * 1024 * 1024
+
+
+def serialize_preview(summary):
+    payload = json.dumps(summary, ensure_ascii=True, separators=(',', ':'))
+    size = len(payload.encode('utf-8'))
+    if size > MAX_PREVIEW_BYTES:
+        raise ValueError('Simulation exceeds the 4 MiB result limit. Try a shorter planning period.')
+    if size > LEGACY_TEXT_LIMIT:
+        # Only large results need this compatibility check. Keep all calendar
+        # blocks and risk rows; never truncate JSON or change the live calendar.
+        capacity = execute("""SELECT CHARACTER_OCTET_LENGTH FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='schedule_proposals'
+              AND COLUMN_NAME='summary'""").scalar_one_or_none()
+        if capacity is None or size > int(capacity):
+            raise ValueError('Large simulation storage needs an update. Run migrate_what_if_summary.py and try again.')
+        packet = execute('SELECT @@session.max_allowed_packet').scalar_one()
+        # Allow room for SQL escaping and the statement itself.
+        if 2 * size + 4096 > int(packet):
+            raise ValueError('Simulation exceeds the database connection packet limit. Ask the administrator to increase max_allowed_packet.')
+    return payload
+
+
 def save_scenario_preview(user_id, scenario_id):
     try:
         snapshot = load_locked_snapshot(user_id, scenario_id)
         comparison = compare_snapshot(snapshot)
         summary = {'workflow':'WHAT_IF_PROJECTED_V1','input_fingerprint':fingerprint(snapshot),'comparison':encode(comparison)}
-        payload = json.dumps(summary,ensure_ascii=True,separators=(',',':'))
-        if len(payload.encode('utf-8')) > 65535:
-            raise ValueError('Simulation is too large to save. Reduce scenario scope.')
+        payload = serialize_preview(summary)
         now = snapshot.captured_at_utc
         invalidate_scenario_previews(scenario_id,snapshot.period_id,now)
         inserted = execute('''INSERT INTO schedule_proposals

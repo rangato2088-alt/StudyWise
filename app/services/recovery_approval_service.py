@@ -212,18 +212,26 @@ def release_future_reservations(snapshot, now):
 
         block = item["block"]
 
-        if item["has_activity"]:
+        if block.start <= now:
+            raise ValueError("Cannot release elapsed or ongoing capacity as future time.")
+
+        if item["has_activity"] and not item.get("activity_reviewed", False):
 
             raise ValueError(
                 "A future session already has study activity. "
                 "Capacity reconciliation is required."
             )
 
+        if item["has_activity"] and item.get("is_locked"):
+            raise ValueError("Previously used future session conflicts with a student lock.")
+
         events = execute("""
-            SELECT *
-            FROM capacity_ledger_events
-            WHERE approved_block_id = :block_id
-            ORDER BY ledger_event_id
+            SELECT le.*, cs.period_id, cs.initial_capacity_kind,
+                   cs.start_at_utc AS segment_start, cs.end_at_utc AS segment_end
+            FROM capacity_ledger_events le
+            JOIN capacity_segments cs ON cs.capacity_segment_id = le.capacity_segment_id
+            WHERE le.approved_block_id = :block_id
+            ORDER BY le.ledger_event_id
             FOR UPDATE
         """, {
             "block_id": block_id
@@ -241,10 +249,14 @@ def release_future_reservations(snapshot, now):
 
         reservation = events[0]
 
-        if reservation["affected_minutes"] != block.minutes:
+        if (reservation["affected_minutes"] != block.minutes
+                or reservation["period_id"] != snapshot["period_id"]
+                or reservation["initial_capacity_kind"] != item["capacity_kind"]
+                or reservation["segment_start"] > block.start
+                or reservation["segment_end"] < block.end):
 
             raise ValueError(
-                "Existing reservation duration mismatch."
+                "Existing reservation duration or provenance mismatch."
             )
 
         event_key = str(uuid5(
@@ -291,8 +303,10 @@ def release_future_reservations(snapshot, now):
             "now": now,
 
             "reason": (
-                "Future reservation released during "
-                "approved schedule recovery."
+                "Verified early study occurred before the reserved time; "
+                "unused future reservation released during recovery."
+                if item["has_activity"] else
+                "Future reservation released during approved schedule recovery."
             )
 
         })
@@ -588,13 +602,8 @@ def approve_recovery_proposal(
         else:
             validate_recovery_snapshot(snapshot)
 
-        if snapshot["used_future"]:
-
-            raise ValueError(
-                "Previously used future sessions "
-                "require capacity reconciliation."
-            )
-
+        # Reviewed early sessions remain in the old version with their logs.
+        # Their wholly future reservations are released below, transactionally.
         preview = generate_recovery_preview(
             user_id, period_id, now=now,
             **({"restore_version_id": restore_version_id}

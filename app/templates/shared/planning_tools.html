@@ -27,6 +27,6 @@
 <div class="sw-tool-grid{% if compact %} sw-tool-grid-compact{% endif %}">
     {% if current != 'calendar' %}{{ tool_card('calendar', 'Open calendar', 'View study sessions and your schedule.', url_for('schedules.index', period_id=period.period_id)) }}{% endif %}
     {{ tool_card('availability', 'Availability', 'Manage when you can study.', url_for('availability.index', period_id=period.period_id)) }}
-    {{ tool_card('simulator', 'What-if simulator', 'Explore changes before applying them.', url_for('what_if.index', period_id=period.period_id), 'what-if-entry' if calendar_entry else '') }}
+    {{ tool_card('simulator', 'What-if simulator', 'Preview changes without altering your calendar.', url_for('what_if.index', period_id=period.period_id), 'what-if-entry' if calendar_entry else '') }}
 </div>
 {% endmacro %}

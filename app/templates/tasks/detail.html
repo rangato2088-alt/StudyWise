@@ -24,8 +24,8 @@ Academic Task Details | StudyWise
     </header>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
 <nav class="sw-academic-nav" aria-label="Academic management">
-<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
 <a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
 <a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
 </nav>
 
@@ -174,11 +174,12 @@ Academic Task Details | StudyWise
     </section>
 
 
-    {% if task.task_kind == 'GROUP' %}
+    <section class="planning-card" id="add-subtask" tabindex="-1">
 
-    <section class="planning-card">
-
-        <h2>Add another subtask</h2>
+        <h2>{{ 'Add another subtask' if task.task_kind == 'GROUP' else 'Add subtask' }}</h2>
+        {% if task.task_kind == 'STANDALONE' %}
+        <p>Adding a subtask converts this task into a group task. Your existing study unit, progress and workload are kept. The new subtask adds to the total remaining study time.</p>
+        {% endif %}
 
         <form method="post"
               class="task-form"
@@ -210,9 +211,6 @@ Academic Task Details | StudyWise
         </form>
 
     </section>
-
-    {% endif %}
-
 
     <a class="availability-back-link"
        href="{{ url_for('tasks.index') }}">

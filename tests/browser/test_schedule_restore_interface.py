@@ -68,6 +68,7 @@ def test_previous_version_has_restore_button(
 ):
 
     open_calendar(logged_in_page, browser_student)
+    logged_in_page.get_by_role("button", name=re.compile(r"Approved version history")).click()
 
     expect(
         logged_in_page.get_by_test_id(
@@ -85,6 +86,7 @@ def test_current_version_has_no_restore_button(
     current = active_version(browser_student)
 
     open_calendar(logged_in_page, browser_student)
+    logged_in_page.get_by_role("button", name=re.compile(r"Approved version history")).click()
 
     expect(
         logged_in_page.get_by_test_id(
@@ -104,6 +106,7 @@ def test_generate_restoration_from_history(
     db.session.rollback()
 
     open_calendar(logged_in_page, browser_student)
+    logged_in_page.get_by_role("button", name=re.compile(r"Approved version history")).click()
 
     logged_in_page.get_by_test_id(
         f"restore-version-{previous}"
@@ -257,6 +260,7 @@ def test_restoration_without_csrf_rejected(
 ):
 
     open_calendar(logged_in_page, browser_student)
+    logged_in_page.get_by_role("button", name=re.compile(r"Approved version history")).click()
 
     action = logged_in_page.get_by_test_id(
         f"restore-version-{previous}"

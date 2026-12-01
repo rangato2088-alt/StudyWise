@@ -129,11 +129,15 @@ def test_study_history_workflow(
         f"{live_server}/academic-dashboard/"
     )
 
-    page.get_by_role(
+    # The sidebar has the same link label; test the dashboard CTA itself.
+    dashboard_history_link = page.locator("#main-content").get_by_role(
         "link",
         name="Study history",
         exact=True
-    ).click()
+    )
+    expect(dashboard_history_link).to_have_count(1)
+    expect(dashboard_history_link).to_have_attribute("href", re.compile(r"/study-history/$"))
+    dashboard_history_link.click()
 
     expect(page).to_have_url(
         re.compile(r"/study-history/$")

@@ -1,0 +1,59 @@
+{% from 'what_if/_ui.html' import icon, duration %}
+{# Exact placement signature from compare_placements. Prepared rows preserve UTC timestamps. #}
+{% macro block_key(b) -%}
+{{ [b.block_kind|default(''), b.task_id|default(none), b.start_at_utc|string, b.end_at_utc|string, b.original_capacity_kind|default(none)]|tojson|forceescape }}
+{%- endmacro %}
+{% macro comparison_block(b, side) %}
+<article class="wic-block wic-kind-{{ b.block_kind|lower }}" data-wic-block data-side="{{ side }}" data-key="{{ block_key(b) }}" data-date="{{ b.local_date }}" data-kind="{{ b.block_kind|lower }}" data-task="{{ b.task_id|default('') if b.task_id is not none else '' }}" data-title="{{ b.title }}" data-minutes="{{ b.duration_minutes }}" data-start="{{ b.start_at_utc|string }}">
+  <div class="wic-time"><strong>{{ b.start_label }}</strong><span>{{ b.end_label }}</span></div>
+  <div class="wic-block-main"><strong>{{ b.title }}</strong><div class="wic-block-meta"><span>{{ duration(b.duration_minutes) }}</span><span class="wic-type">{{ b.block_kind|title }}</span>{% if b.is_locked|default(false) %}<span class="wic-lock" data-testid="locked-status">&#128274; Locked</span>{% endif %}</div></div>
+  <span class="wic-change" data-wic-badge hidden></span>
+</article>
+{% endmacro %}
+{% macro comparison_workspace(approved, simulated, placements, counts) %}
+{% set old_days = dict(approved|groupby('local_date')) %}
+{% set new_days = dict(simulated|groupby('local_date')) %}
+{% set dates = (old_days.keys()|list + new_days.keys()|list)|unique|sort %}
+{% set moves = placements.moves|length %}
+{% set has_reserve = (approved|selectattr("block_kind","equalto","RESERVE")|list or simulated|selectattr("block_kind","equalto","RESERVE")|list) %}
+<div class="wic" data-wic-root>
+  <div class="wic-summary" aria-label="Whole saved calendar comparison">
+    {% for key,label,value in [('keep','Unchanged',counts.get('KEEP',0)),('moved','Matched moves',moves),('added','Other added',placements.added|length),('removed','Other removed',placements.removed|length)] %}
+    <div class="wic-count" data-change="{{ key }}"><span class="wic-dot" aria-hidden="true"></span><div><strong>{{ value }}</strong><span>{{ label }}</span></div></div>
+    {% endfor %}
+  </div>
+  <p class="wic-explain">Matched moves are unique same-task, same-duration pairs. Ambiguous changes stay separate. Counts cover the full saved comparison.</p>
+  <div class="wic-controls" data-wic-controls hidden>
+    <div class="wic-control-top"><div class="wic-segment" role="group" aria-label="Calendar comparison view"><button type="button" data-wic-mode="split" aria-pressed="true">{{ icon('compare') }} Side by side</button><button type="button" data-wic-mode="changes" aria-pressed="false">{{ icon('scenario') }} Change list</button><button type="button" data-wic-mode="days" aria-pressed="false">{{ icon('workload') }} Day overview</button></div><label class="wic-toggle"><input type="checkbox" data-wic-only> Changes only</label></div>
+    <div class="wic-filter-grid">
+      <label>Date<select data-wic-date><option value="">All dates</option>{% for date in dates %}{% set blocks = old_days.get(date) or new_days.get(date) %}<option value="{{ date }}">{{ blocks[0].date_label }}</option>{% endfor %}</select></label>
+      <label>Task or study unit<select data-wic-task><option value="">All tasks</option></select></label>
+      <label>Session type<select data-wic-kind><option value="">All types</option><option value="study">Study</option><option value="break">Break</option>{% if has_reserve %}<option value="reserve">Reserve</option>{% endif %}</select></label>
+      <label>Search<input type="search" data-wic-search placeholder="Find a task or session"></label>
+      <button type="button" class="wi-button wi-secondary" data-wic-reset>Reset filters</button>
+    </div>
+    <p class="wic-explain" data-wic-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="wic-legend" aria-label="Session colours"><span><i data-kind="study"></i> Study</span><span><i data-kind="break"></i> Break</span>{% if has_reserve %}<span><i data-kind="reserve"></i> Reserve</span>{% endif %}<span class="wic-legend-note">Reserve capacity is reported in the time summary.</span></div>
+  <div data-wic-panel="split">
+    <div class="wic-columns wic-column-heads"><div>{{ icon('shield') }}<div><h3>Original approved calendar</h3><p>Saved snapshot · Read-only</p></div></div><div>{{ icon('spark') }}<div><h3>Simulated calendar</h3><p>Hypothetical · Not applied</p></div></div></div>
+    <div class="wic-days" data-wic-split>
+    {% for date in dates %}
+    {% set old = old_days.get(date, []) %}{% set new = new_days.get(date, []) %}
+    <section class="wic-day" data-wic-day="{{ date }}" data-label="{{ (old or new)[0].date_label }}">
+      <h4>{{ (old or new)[0].date_label }}</h4>
+      <div class="wic-columns">
+        {% for side, rows, name in [('original',old,'Original'),('simulated',new,'Simulated')] %}
+        <div class="wic-day-column" data-wic-side="{{ side }}"><h5>{{ name }} <span data-wic-side-count>{{ rows|length }} blocks</span></h5><div class="wic-blocks">{% for b in rows %}{{ comparison_block(b,side) }}{% endfor %}</div><p class="wic-empty" data-wic-empty {% if rows %}hidden{% endif %}>No matching sessions.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}<p class="wic-empty">No future calendar blocks in this saved comparison.</p>{% endfor %}
+    </div>
+    <p class="wic-empty" data-wic-no-results hidden>No calendar blocks match these filters.</p>
+  </div>
+  <div data-wic-panel="changes" hidden><p class="wic-explain">Only changed blocks are shown. Both sides of a matched move remain visible, even when one side is outside a filter.</p><div data-wic-changes class="wic-generated"></div></div>
+  <div data-wic-panel="days" hidden><p class="wic-explain">Scheduled focus minutes per date in each saved calendar. Bars use a shared scale across the visible dates. Totals follow the active filters.</p><div data-wic-density class="wic-generated"></div></div>
+  <div hidden data-wic-moves>{% for m in placements.moves %}{% if m.before.block_kind is defined and m.after.block_kind is defined %}<span data-from="{{ block_key(m.before) }}" data-to="{{ block_key(m.after) }}"></span>{% endif %}{% endfor %}</div>
+</div>
+{% endmacro %}

@@ -1,7 +1,7 @@
 
 {% extends "base.html" %}
 
-{% from "schedules/_calendar.html" import calendar_blocks %}
+{% from "schedules/_calendar_v6.html" import calendar_blocks, cal_icon %}
 {% from "shared/planning_tools.html" import planning_tools %}
 
 {% block title %}
@@ -9,18 +9,14 @@ Academic Calendar | StudyWise
 {% endblock %}
 
 {% block content %}
-        <div style="padding:20px;">
-            <a href="{{ url_for('dashboard.index') }}">
-                Academic dashboard
-            </a>
-        </div>
-        
-
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/schedules.css') }}">
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/planning_tools.css') }}">
-<div class="schedule-page">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar_upgrade.css') }}">
+<script src="{{ url_for('static', filename='js/calendar_history.js') }}" defer></script>
+<div class="schedule-page sw-calendar-v6">
+    <a class="sw-cal-back" href="{{ url_for('dashboard.index') }}">&larr; Academic dashboard</a>
 
     <header class="schedule-header">
 
@@ -34,6 +30,7 @@ Academic Calendar | StudyWise
 
             <p>
                 {{ period.start_date }} — {{ period.end_date }}
+                <span class="sw-cal-period">{{ period.period_status | title }} planning period</span>
             </p>
 
         </div>
@@ -90,6 +87,10 @@ Academic Calendar | StudyWise
         {{ planning_tools(period, current='calendar', calendar_entry=true) }}
     </section>
 
+    <div class="sw-cal-history-actions" data-history-actions hidden>
+      <button type="button" class="schedule-secondary-button" data-history-open="schedule-proposals" aria-haspopup="dialog" aria-controls="schedule-proposals-dialog">{{ cal_icon('file') }} Schedule proposals <span class="sw-cal-count">{{ proposals | length }}</span></button>
+      <button type="button" class="schedule-secondary-button" data-history-open="schedule-versions" aria-haspopup="dialog" aria-controls="schedule-versions-dialog">{{ cal_icon('history') }} Approved version history <span class="sw-cal-count">{{ history | length }}</span></button>
+    </div>
     {% if schedule %}
 
     <section class="schedule-panel">
@@ -127,46 +128,16 @@ Academic Calendar | StudyWise
             | selectattr("block_kind", "equalto", "RESERVE")
             | list %}
 
-        <div class="schedule-stats">
-
-            <article>
-
-                <span>Scheduled focus</span>
-
-                <strong>
-                    {{ studies | sum(attribute="duration_minutes") }}m
-                </strong>
-
-            </article>
-
-            <article>
-
-                <span>Suggested breaks</span>
-
-                <strong>
-                    {{ breaks | sum(attribute="duration_minutes") }}m
-                </strong>
-
-            </article>
-
-            <article>
-
-                <span>Protected reserve</span>
-
-                <strong>
-                    {{ reserves | sum(attribute="duration_minutes") }}m
-                </strong>
-
-            </article>
-
-            <article>
-
-                <span>Study sessions</span>
-
-                <strong>{{ studies | length }}</strong>
-
-            </article>
-
+        <div class="schedule-stats sw-cal-metrics">
+          {% set metrics = [('Scheduled focus', studies | sum(attribute='duration_minutes'), 'book', 'study', 'Planned study time'), ('Suggested breaks', breaks | sum(attribute='duration_minutes'), 'coffee', 'break', 'Rest between study blocks'), ('Protected reserve', reserves | sum(attribute='duration_minutes'), 'shield', 'reserve', 'Time held for unexpected changes'), ('Study sessions', studies | length, 'layers', 'sessions', 'Scheduled study blocks')] %}
+          {% for label, value, icon, kind, description in metrics %}
+          <article class="sw-cal-metric sw-cal-tone-{{ kind }}">
+            <div class="sw-cal-metric-top"><span>{{ label }}</span><span class="sw-cal-icon">{{ cal_icon(icon) }}</span></div>
+            <strong>{{ value }}{% if kind != 'sessions' %}m{% endif %}</strong>
+            {% if kind != 'sessions' %}<span class="sw-cal-hours">{{ value // 60 }}h {{ value % 60 }}m</span>{% endif %}
+            <small>{{ description }}</small>
+          </article>
+          {% endfor %}
         </div>
 
         {{ calendar_blocks(blocks) }}
@@ -189,9 +160,8 @@ Academic Calendar | StudyWise
     {% endif %}
 
 
-    <section class="schedule-panel">
-
-        <h2>Schedule proposals</h2>
+    <section class="schedule-panel sw-cal-history" id="schedule-proposals" data-history-panel>
+        <div class="sw-cal-history-head"><div><h2 id="schedule-proposals-title">Schedule proposals</h2><p>Review generated proposals and their current status.</p></div><button type="button" class="sw-cal-close" data-history-close hidden aria-label="Close schedule proposals">{{ cal_icon('x') }}</button></div>
 
         {% for proposal in proposals %}
 
@@ -203,21 +173,8 @@ Academic Calendar | StudyWise
                     Proposal #{{ proposal.proposal_id }}
                 </strong>
 
-                <p>
-                    {{ proposal.proposal_reason | title }}
-                    ·
-                    {% if proposal.proposal_status == "READY"
-                        and proposal.source_input_revision
-                            != period.input_revision %}
-
-                        Outdated
-
-                    {% else %}
-
-                        {{ proposal.proposal_status | title }}
-
-                    {% endif %}
-                </p>
+                {% set outdated = proposal.proposal_status == 'READY' and proposal.source_input_revision != period.input_revision %}
+                <p>{{ proposal.proposal_reason | title }} <span class="sw-cal-badge" data-state="{{ 'outdated' if outdated else proposal.proposal_status | lower }}">{{ 'Outdated' if outdated else proposal.proposal_status | title }}</span></p>
 
             </div>
 
@@ -242,9 +199,8 @@ Academic Calendar | StudyWise
     </section>
 
 
-    <section class="schedule-panel">
-
-        <h2>Approved version history</h2>
+    <section class="schedule-panel sw-cal-history" id="schedule-versions" data-history-panel>
+        <div class="sw-cal-history-head"><div><h2 id="schedule-versions-title">Approved version history</h2><p>Review past versions or request a restoration proposal.</p></div><button type="button" class="sw-cal-close" data-history-close hidden aria-label="Close approved version history">{{ cal_icon('x') }}</button></div>
 
         {% for version in history %}
 
@@ -262,19 +218,7 @@ Academic Calendar | StudyWise
 
             </div>
 
-            <span>
-
-                {% if version.superseded_at_utc is none %}
-
-                    Current
-
-                {% else %}
-
-                    Previous version
-
-                {% endif %}
-
-            </span>
+            <span class="sw-cal-badge" data-state="{{ 'approved' if version.superseded_at_utc is none else 'previous' }}">{{ 'Current' if version.superseded_at_utc is none else 'Previous version' }}</span>
 
             {% if schedule
                 and version.superseded_at_utc is not none

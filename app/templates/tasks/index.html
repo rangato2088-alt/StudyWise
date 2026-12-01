@@ -39,8 +39,8 @@ Academic Tasks | StudyWise
     </header>
 
 <nav class="sw-academic-nav" aria-label="Academic management">
-<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
 <a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
 <a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
 </nav>
 
@@ -231,9 +231,9 @@ Academic Tasks | StudyWise
                 <div class="task-actions">
 
                     <a class="availability-secondary-button"
-                       href="{{ url_for('tasks.detail', main_task_id=task.main_task_id) }}">
+                       href="{{ url_for('tasks.detail', main_task_id=task.main_task_id) }}#add-subtask">
 
-                        View details
+                        Add subtask
 
                     </a>
 

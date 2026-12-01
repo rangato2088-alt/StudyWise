@@ -1,3 +1,4 @@
+from app.services.reviewed_session_service import load_reviewed_block_ids
 
 from app.algorithms.scheduling_engine import (
     ScheduledBlock
@@ -91,6 +92,8 @@ def get_recovery_snapshot(
 
     }).mappings().all()
 
+    reviewed_ids = load_reviewed_block_ids(execute, version["version_id"], now)
+
     locked_ids = {
 
         record["approved_block_id"]
@@ -165,6 +168,8 @@ def get_recovery_snapshot(
             "has_activity": bool(
                 record["has_activity"]
             ),
+
+            "activity_reviewed": block_id in reviewed_ids,
 
             "status": assessment.get("status")
 
@@ -261,6 +266,9 @@ def get_recovery_snapshot(
         blockers.append(
             "PENDING_STUDY_ACTIVITY"
         )
+
+    if any(not item["activity_reviewed"] for item in used_future):
+        blockers.append("FUTURE_STUDY_ACTIVITY_REVIEW_REQUIRED")
 
     if ongoing:
 
