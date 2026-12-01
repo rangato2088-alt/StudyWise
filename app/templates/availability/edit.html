@@ -1,0 +1,368 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Edit Study Availability | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/planning.css') }}"
+>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/availability.css') }}"
+>
+
+<div class="planning-container availability-page">
+
+    <!-- PAGE HEADER -->
+
+    <header class="availability-header">
+
+        <div>
+
+            <h1>Edit study availability</h1>
+
+            <p>
+                Update your availability to suit
+                your academic schedule.
+            </p>
+
+            <p>
+                {{ period.start_date.strftime('%d %B %Y') }}
+                -
+                {{ period.end_date.strftime('%d %B %Y') }}
+            </p>
+
+        </div>
+
+        <span class="availability-status">
+            {{ period.period_status | title }}
+        </span>
+
+    </header>
+
+
+    <!-- SAVED FORM VALUES -->
+
+    {% set selected_kind = form_data.get(
+        'rule_kind',
+        'WEEKLY'
+    ) %}
+
+    {% if selected_kind not in ['WEEKLY', 'ONE_DATE'] %}
+
+        {% set selected_kind = 'WEEKLY' %}
+
+    {% endif %}
+
+    {% set selected_weekday = form_data.get(
+        'iso_weekday',
+        '1'
+    ) | string %}
+
+
+    <!-- EDIT AVAILABILITY FORM -->
+
+    <section class="planning-card">
+
+        <h2>Availability details</h2>
+
+        <p>
+            Current status:
+
+            <strong>
+
+                {% if rule.is_enabled %}
+
+                    Enabled
+
+                {% else %}
+
+                    Disabled
+
+                {% endif %}
+
+            </strong>
+        </p>
+
+        <form
+            id="availability-form"
+            method="POST"
+            action="{{ url_for('availability.edit', period_id=period.period_id, rule_id=rule.availability_rule_id) }}"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+
+            <!-- AVAILABILITY TYPE -->
+
+            <fieldset>
+
+                <legend>Availability type</legend>
+
+                <label>
+
+                    <input
+                        type="radio"
+                        name="rule_kind"
+                        value="WEEKLY"
+                        {% if selected_kind == 'WEEKLY' %}
+                        checked
+                        {% endif %}
+                    >
+
+                    Weekly availability
+
+                </label>
+
+                <label>
+
+                    <input
+                        type="radio"
+                        name="rule_kind"
+                        value="ONE_DATE"
+                        {% if selected_kind == 'ONE_DATE' %}
+                        checked
+                        {% endif %}
+                    >
+
+                    Specific-date availability
+
+                </label>
+
+            </fieldset>
+
+
+            <!-- WEEKLY AVAILABILITY -->
+
+            <div
+                id="weekly-fields"
+                {% if selected_kind != 'WEEKLY' %}
+                hidden
+                {% endif %}
+            >
+
+                <label for="iso_weekday">
+                    Day of the week
+                </label>
+
+                <select
+                    id="iso_weekday"
+                    name="iso_weekday"
+                    {% if selected_kind == 'WEEKLY' %}
+                    required
+                    {% else %}
+                    disabled
+                    {% endif %}
+                >
+
+                    {% for number, name in weekdays.items() %}
+
+                    <option
+                        value="{{ number }}"
+                        {% if selected_weekday == (number | string) %}
+                        selected
+                        {% endif %}
+                    >
+
+                        {{ name }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+
+                <!-- OPTIONAL DATE RANGE -->
+
+                <details
+                    {% if form_data.get('valid_from_date') or form_data.get('valid_to_date') %}
+                    open
+                    {% endif %}
+                >
+
+                    <summary>
+                        Optional repeating date range
+                    </summary>
+
+                    <label for="valid_from_date">
+                        Repeat from
+                    </label>
+
+                    <input
+                        type="date"
+                        id="valid_from_date"
+                        name="valid_from_date"
+                        min="{{ period.start_date.isoformat() }}"
+                        max="{{ period.end_date.isoformat() }}"
+                        value="{{ form_data.get('valid_from_date', '') }}"
+                        {% if selected_kind != 'WEEKLY' %}
+                        disabled
+                        {% endif %}
+                    >
+
+                    <label for="valid_to_date">
+                        Repeat until
+                    </label>
+
+                    <input
+                        type="date"
+                        id="valid_to_date"
+                        name="valid_to_date"
+                        min="{{ period.start_date.isoformat() }}"
+                        max="{{ period.end_date.isoformat() }}"
+                        value="{{ form_data.get('valid_to_date', '') }}"
+                        {% if selected_kind != 'WEEKLY' %}
+                        disabled
+                        {% endif %}
+                    >
+
+                    <p>
+                        Leave these fields empty to repeat
+                        throughout the planning period.
+                    </p>
+
+                </details>
+
+            </div>
+
+
+            <!-- SPECIFIC-DATE AVAILABILITY -->
+
+            <div
+                id="specific-date-fields"
+                {% if selected_kind != 'ONE_DATE' %}
+                hidden
+                {% endif %}
+            >
+
+                <label for="specific_local_date">
+                    Select date
+                </label>
+
+                <input
+                    type="date"
+                    id="specific_local_date"
+                    name="specific_local_date"
+                    min="{{ ([period.start_date, student_today] | max).isoformat() }}"
+                    max="{{ period.end_date.isoformat() }}"
+                    value="{{ form_data.get('specific_local_date', '') }}"
+                    {% if selected_kind == 'ONE_DATE' %}
+                    required
+                    {% else %}
+                    disabled
+                    {% endif %}
+                >
+
+            </div>
+
+
+            <!-- STUDY TIMES -->
+
+            <div class="availability-time-grid">
+
+                <div>
+
+                    <label for="start_local_time">
+                        Start time
+                    </label>
+
+                    <input
+                        type="time"
+                        id="start_local_time"
+                        name="start_local_time"
+                        value="{{ form_data.get('start_local_time', '') }}"
+                        step="60"
+                        required
+                    >
+
+                </div>
+
+                <div>
+
+                    <label for="end_local_time">
+                        End time
+                    </label>
+
+                    <input
+                        type="time"
+                        id="end_local_time"
+                        name="end_local_time"
+                        value="{{ form_data.get('end_local_time', '') }}"
+                        step="60"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- DURATION PREVIEW -->
+
+            <p
+                id="duration-preview"
+                aria-live="polite"
+            >
+                Select your start and end times.
+            </p>
+
+
+            <!-- INFORMATION -->
+
+            <p>
+                Saving changes will automatically
+                update your availability occurrences
+                and available study capacity.
+            </p>
+
+            <p>
+                Your existing enabled or disabled
+                status will remain unchanged.
+            </p>
+
+
+            <!-- SAVE BUTTON -->
+
+            <button
+                type="submit"
+                class="availability-primary-button"
+            >
+                Save changes
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- CANCEL AND RETURN -->
+
+    <a
+        href="{{ url_for('availability.index', period_id=period.period_id) }}"
+        class="availability-back-link"
+    >
+        Cancel and return to availability
+    </a>
+
+</div>
+
+
+<!-- AVAILABILITY JAVASCRIPT -->
+
+<script
+    src="{{ url_for('static', filename='js/availability.js') }}"
+    defer
+></script>
+
+{% endblock %}

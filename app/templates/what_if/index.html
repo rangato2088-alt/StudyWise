@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from 'what_if/_ui.html' import assets, hero, steps, heading, icon, status %}
+{% block title %}What-if simulator | StudyWise{% endblock %}
+{% block content %}
+{{ assets() }}<link rel="stylesheet" href="{{ url_for('static',filename='css/simulator_workspace.css') }}">
+<div class="schedule-page wi-page">
+<header class="wi-page-head"><div><span class="wi-kicker">INTELLIGENCE / SCENARIO LAB</span><h1>What-if simulator</h1><p>Test future academic changes without changing your real calendar. {% if period.start_date is defined %}· {{ period.start_date }} – {{ period.end_date }}{% endif %}</p></div><a class="wi-button wi-secondary" href="{{ url_for('schedules.index',period_id=period.period_id) }}">{{ icon('availability') }} Academic calendar</a></header>
+{{ hero('What would happen if your plans changed?','Explore a possible change, see its impact, and keep your actual calendar exactly as it is.') }}
+{{ steps(1) }}
+<div class="wi-layout"><div class="wi-stack">
+<section class="wi-card" id="wi-create">{{ heading('task','Create new scenario','Name your experiment, then select the changes you want to test.') }}
+{% if period.period_status != 'CLOSED' %}<form method="post" class="wi-create-form" data-testid="scenario-create"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="wi-field">Scenario title<input name="title" required maxlength="240" placeholder="e.g. Exam week stress test"></label><button class="wi-button wi-primary" type="submit">+ Create scenario</button></form>{% else %}<p class="wi-notice">This planning period is closed. Saved scenarios are available to review.</p>{% endif %}</section>
+<section class="wi-card">{{ heading('saved','My scenarios','Open an existing scenario or review a saved experiment.') }}
+{% if scenarios %}<div class="wi-table"><table><thead><tr><th scope="col">Scenario name</th><th scope="col">Last updated (UTC)</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{% for s in scenarios %}<tr><th scope="row"><span class="wi-name">{{ icon('scenario') }} {{ s.title }}</span></th><td>{{ s.updated_at_utc.strftime('%d %b %Y, %H:%M') if s.updated_at_utc is defined and s.updated_at_utc else '—' }}</td><td>{{ status(s.scenario_status) }}</td><td><a class="wi-button wi-secondary" href="{{ url_for('what_if.detail',scenario_id=s.scenario_id) }}">Open scenario <span aria-hidden="true">→</span></a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="wi-empty">{{ icon('scenario') }}<strong>No scenarios yet.</strong><p>Create your first scenario to explore a different study plan.</p></div>{% endif %}</section>
+</div><aside class="wi-card wi-guide">{{ heading('spark','What you can simulate') }}{% for kind,title,desc in [('allocation','Allocation','Change the percentage of available time allocated to study.'),('availability','Availability','Add or remove a future study window.'),('workload','Workload','Change a task’s remaining focus time.'),('task','New task','Test a hypothetical assignment or exam.'),('missed','Missed session','Explore what happens if a future session is missed.')] %}<div class="wi-guide-item">{{ icon(kind) }}<div><strong>{{ title }}</strong><p>{{ desc }}</p></div></div>{% endfor %}<p class="wi-notice">Your real calendar, tasks and reserve ledger are never changed by this simulator.</p></aside></div>
+<a class="wi-back" href="{{ url_for('schedules.index',period_id=period.period_id) }}">← Back to academic calendar</a>
+</div>{% endblock %}

@@ -1,0 +1,5 @@
+benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
+heap_build_and_priority_order,100,0.899,0.8545,0.8947,0.8947,30456
+heap_build_and_priority_order,500,7.4032,5.7532,5.6635,5.7532,159632
+heap_build_and_priority_order,1000,12.8868,14.0548,12.6731,12.8868,342464
+heap_build_and_priority_order,5000,77.5972,77.7639,76.4008,77.5972,1910784

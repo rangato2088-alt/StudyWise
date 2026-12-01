@@ -1,0 +1,15 @@
+/* StudyWise academic workspace */
+.sw-academic-nav {display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.5rem;padding:.5rem;border:1px solid var(--subject-border,#cbd5e1);border-radius:14px;background:var(--subject-surface,transparent)}
+.sw-academic-nav a {padding:.7rem 1rem;border-radius:9px;text-decoration:none;color:inherit;font-weight:600;min-height:44px;box-sizing:border-box}
+.sw-academic-nav a[aria-current=page] {background:#4338ca;color:white}
+.sw-academic-nav a:focus-visible,.sw-academic-filters button:focus-visible {outline:3px solid #818cf8;outline-offset:3px}
+.sw-academic-filters {display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-bottom:1rem}
+.sw-academic-filters[hidden] {display:none!important}
+.sw-academic-filters label {flex:1 1 160px;display:grid;gap:.35rem;font-weight:600}
+.sw-academic-filters p {flex:1 0 100%;margin:0}
+.sw-unit-progress {display:grid;gap:.4rem;margin:.8rem 0;font-size:.85rem}
+.sw-unit-progress progress {width:100%;height:.65rem;accent-color:#4f46e5}
+.task-item[data-state=COMPLETED] {border-inline-start-color:#15803d}
+.task-item[data-importance="5"]:not([data-state=COMPLETED]) {border-inline-start-color:#b45309}
+.subjects-page .task-item,.subjects-page .subject-item {border-radius:14px;overflow-wrap:anywhere}
+@media(max-width:600px){.sw-academic-nav a{flex:1 1 100%;text-align:center}.sw-academic-filters{align-items:stretch}.sw-academic-filters label{flex-basis:100%}}

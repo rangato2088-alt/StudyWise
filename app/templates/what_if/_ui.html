@@ -1,0 +1,20 @@
+{% macro assets(duration=false) %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/schedules.css') }}">
+{% if duration %}<link rel="stylesheet" href="{{ url_for('static',filename='css/duration_fields.css') }}"><script src="{{ url_for('static',filename='js/duration_fields.js') }}" defer></script>{% endif %}
+{% endmacro %}
+{% macro icon(kind) %}
+{% set paths={'scenario':'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7','allocation':'M12 3v9h9 M20 15a9 9 0 1 1-11-12 M15 3a9 9 0 0 1 6 6','availability':'M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16 M8 15h3 M14 15h2','workload':'M4 20h16 M5 16v-5h3v5 M10 16V7h3v9 M15 16V3h3v13','task':'M12 5v14 M5 12h14','missed':'M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16 M9 14l6 5 M15 14l-6 5','compare':'M3 7h13 M13 4l3 3-3 3 M21 17H8 M11 14l-3 3 3 3','check':'M20 12a8 8 0 1 1-3-6 M8 11l4 4 9-10','saved':'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5','shield':'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6','spark':'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z','clock':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l4 2'} %}
+<span class="wi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ paths[kind] }}"/></svg></span>
+{% endmacro %}
+{% macro hero(title, description) %}
+<section class="wi-hero wi-simple-hero"><div class="wi-hero-mark">{{ icon('shield') }}</div><div><span class="wi-eyebrow">Simulation only · Free feature</span><h2>{{ title }}</h2><p>{{ description }}</p></div></section>
+{% endmacro %}
+{% macro steps(current) %}
+<ol class="wi-steps" aria-label="Simulation workflow">{% for label,desc in [('Choose scenario','Name your experiment'),('Enter changes','Save scenario inputs'),('Review results','Compare without applying')] %}<li{% if loop.index == current %} aria-current="step"{% endif %}><span class="wi-step-number">{{ '✓' if loop.index < current else loop.index }}</span><div><strong>{{ label }}</strong><small>{{ desc }}</small></div></li>{% endfor %}</ol>
+{% endmacro %}
+{% macro heading(kind,title,description='') %}<div class="wi-card-heading">{{ icon(kind) }}<div><h2>{{ title }}</h2>{% if description %}<p>{{ description }}</p>{% endif %}</div></div>{% endmacro %}
+{% macro status(value) %}<span class="wi-status" data-state="{{ value }}">{{ {'READY':'Saved','PREVIEWED':'Simulated','STALE':'Earlier snapshot','APPLIED':'Previously applied','APPROVED':'Previously approved'}.get(value, value | replace('_',' ') | title) }}</span>{% endmacro %}
+{% macro duration(value) %}{% set v=value|int %}{{ '−' if v < 0 else '' }}{{ (v|abs)//60 }}h {{ '%02d'|format((v|abs)%60) }}m{% endmacro %}
+{% macro begin(action) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
+{% macro remove(action,id=none,label='Remove') %}<form method="post" class="wi-remove">{{ begin(action) }}{% if id is not none %}<input type="hidden" name="id" value="{{ id }}">{% endif %}<button class="wi-button wi-secondary" type="submit">{{ label }}</button></form>{% endmacro %}
+{% macro duration_field(id,label) %}<div class="sw-duration-host wi-field"><label for="{{ id }}">{{ label }}</label><input type="number" name="minutes" id="{{ id }}" min="1" max="4294967295" data-sw-duration required></div>{% endmacro %}

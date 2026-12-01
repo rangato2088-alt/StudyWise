@@ -1,0 +1,227 @@
+
+{% extends "base.html" %}
+
+{% from "tasks/_fields.html" import styles, duration, category, workload %}
+
+{% block title %}
+Academic Task Details | StudyWise
+{% endblock %}
+
+{% block content %}
+
+{{ styles() }}
+
+<div class="planning-container availability-page subjects-page tasks-page">
+
+    <header class="availability-header">
+
+        <h1>{{ task.title }}</h1>
+
+        <p>
+            {{ task.task_kind | title }} task
+        </p>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+    <section class="planning-card">
+
+        <h2>Task overview</h2>
+
+        <p>
+            Importance: {{ task.importance }}/5
+        </p>
+
+        <p>
+            Deadline:
+
+            {{ local_deadline | replace('T', ' ') if local_deadline else 'No deadline' }}
+        </p>
+
+        <p>Timezone: {{ student_timezone }}</p>
+
+        <p>
+
+            Status:
+
+            {{ summary.progress_state
+                | replace('_', ' ')
+                | title }}
+
+        </p>
+
+        {% if task.notes %}
+
+            <h3>Notes</h3>
+
+            <p class="task-notes">{{ task.notes }}</p>
+
+        {% endif %}
+
+        <a class="task-primary-link"
+           href="{{ url_for('tasks.edit', main_task_id=task.main_task_id) }}">
+
+            Edit task details
+
+        </a>
+
+    </section>
+
+
+    <section class="task-stat-grid">
+
+        <article class="planning-card">
+
+            <p>Total remaining focus time</p>
+
+            <strong class="task-stat-value">
+
+                {{ duration(summary.total_remaining_focus_minutes) }}
+
+            </strong>
+
+        </article>
+
+        <article class="planning-card">
+
+            <p>Completed study units</p>
+
+            <strong class="task-stat-value">
+
+                {{ summary.completed_count }}
+
+                /
+
+                {{ summary.unit_count }}
+
+            </strong>
+
+        </article>
+
+    </section>
+
+
+    <section class="planning-card">
+
+        <h2>
+
+            {{ 'Subtasks' if task.task_kind == 'GROUP' else 'Study workload' }}
+
+        </h2>
+
+        <div class="task-list">
+
+            {% for unit in summary.units %}
+
+            <article class="task-item">
+
+                <h3>
+
+                    {{ unit.subtask_title or task.title }}
+
+                </h3>
+
+                <p>
+
+                    Remaining focus time:
+
+                    {{ duration(unit.remaining_focus_minutes) }}
+
+                </p>
+
+                <p>Difficulty: {{ unit.difficulty }}/5</p>
+
+                <p>
+
+                    Splitting:
+
+                    {{ 'Allowed' if unit.splitting_allowed else 'Not allowed' }}
+
+                </p>
+
+                <p>
+
+                    Status:
+
+                    {{ unit.progress_state
+                        | replace('_', ' ')
+                        | title }}
+
+                </p>
+
+                {% if unit.progress_state != 'COMPLETED' %}
+
+                <a class="availability-secondary-button"
+                   href="{{ url_for('tasks.edit_unit', main_task_id=task.main_task_id, task_id=unit.task_id) }}">
+
+                    Edit workload
+
+                </a>
+
+                {% endif %}
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <section class="planning-card" id="add-subtask" tabindex="-1">
+
+        <h2>{{ 'Add another subtask' if task.task_kind == 'GROUP' else 'Add subtask' }}</h2>
+        {% if task.task_kind == 'STANDALONE' %}
+        <p>Adding a subtask converts this task into a group task. Your existing study unit, progress and workload are kept. The new subtask adds to the total remaining study time.</p>
+        {% endif %}
+
+        <form method="post"
+              class="task-form"
+              action="{{ url_for('tasks.create_subtask', main_task_id=task.main_task_id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label for="subtask_title">Subtask title</label>
+
+            <input type="text"
+                   id="subtask_title"
+                   name="subtask_title"
+                   maxlength="240"
+                   required>
+
+            {{ category(task_types, inherit=true) }}
+
+            {{ workload({}) }}
+
+            <button type="submit"
+                    class="availability-primary-button">
+
+                + Add subtask
+
+            </button>
+
+        </form>
+
+    </section>
+
+    <a class="availability-back-link"
+       href="{{ url_for('tasks.index') }}">
+
+        Back to academic tasks
+
+    </a>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/tasks.js') }}"
+        defer></script>
+
+{% endblock %}

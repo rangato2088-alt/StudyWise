@@ -1,0 +1,5 @@
+benchmark,tasks,run1_ms,run2_ms,run3_ms,median_ms,peak_python_bytes
+graph_topology_path_cycle,100,0.1627,0.1575,0.1559,0.1575,11320
+graph_topology_path_cycle,500,0.8684,0.8398,0.7989,0.8398,45336
+graph_topology_path_cycle,1000,2.1435,1.9313,2.173,2.1435,64248
+graph_topology_path_cycle,5000,9.0137,10.0405,8.739,9.0137,697400

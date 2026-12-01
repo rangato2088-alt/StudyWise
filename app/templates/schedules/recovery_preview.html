@@ -1,0 +1,489 @@
+
+{% extends "base.html" %}
+
+{% from "schedules/_calendar.html"
+    import calendar_blocks %}
+
+{% block title %}
+Schedule Recovery | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/schedules.css'
+      ) }}">
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/recovery.css'
+      ) }}">
+
+{% set summary = proposal.summary %}
+{% set counts = summary.get("change_counts", {}) %}
+
+<div class="schedule-page recovery-page"
+     data-testid="recovery-preview">
+
+    <header class="schedule-header">
+
+        <div>
+            <span class="schedule-eyebrow">
+                {% if proposal.proposal_reason == "RESTORE" %}
+                INTELLIGENT SCHEDULE RESTORATION
+                {% else %}
+                INTELLIGENT SCHEDULE RECOVERY
+                {% endif %}
+            </span>
+
+            {% if proposal.proposal_reason == "RESTORE" %}
+            <h1>Review your restoration proposal</h1>
+            {% else %}
+            <h1>Review your recovery proposal</h1>
+            {% endif %}
+
+            <p>
+                Proposal #{{ proposal.proposal_id }}
+                &middot;
+                {{ proposal.proposal_status | title }}
+            </p>
+        </div>
+
+    </header>
+
+    {% if proposal.is_stale
+        or (comparison.base_changed
+            and proposal.proposal_status == "READY") %}
+
+    <div class="schedule-warning"
+         data-testid="recovery-outdated">
+        This recovery proposal is outdated.
+        Generate a new recovery proposal.
+    </div>
+
+    {% endif %}
+
+    {% if proposal.proposal_status == "READY" %}
+
+    <div class="recovery-notice">
+        Your approved calendar remains unchanged.
+        Review the recommended future schedule below.
+    </div>
+
+    {% endif %}
+
+    {% if proposal.proposal_reason == "RESTORE" %}
+
+    <section class="schedule-panel"
+             data-testid="restore-summary">
+
+        <h2>
+            Restore version
+            {{ summary.restore_version_number }}
+        </h2>
+
+        <p>
+            Current academic progress, availability,
+            deadlines and student locks take priority
+            over historical calendar placements.
+        </p>
+
+        <div class="schedule-stats">
+
+            <article>
+                <span>Historical candidate blocks</span>
+                <strong>
+                    {{ summary.restore_candidate_blocks }}
+                </strong>
+            </article>
+
+            <article>
+                <span>Matching historical blocks</span>
+                <strong>
+                    {{ summary.restore_matched_blocks }}
+                </strong>
+            </article>
+
+        </div>
+
+        {% if summary.restore_strategy
+            == "CURRENT_CALENDAR_FALLBACK" %}
+
+        <p data-testid="restore-fallback">
+            The current-calendar scheduling strategy
+            was selected after comparing restoration
+            candidates.
+        </p>
+
+        {% endif %}
+
+        <p>
+            Approval creates a new calendar version.
+            It does not reactivate the old version.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+    <section class="schedule-panel">
+
+        <h2>Recommended workload</h2>
+
+        <div class="schedule-stats">
+
+            <article>
+                <span>Scheduled focus</span>
+                <strong>
+                    {{ summary.get(
+                        "scheduled_focus_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Unscheduled work</span>
+                <strong>
+                    {{ summary.get(
+                        "unscheduled_focus_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Suggested breaks</span>
+                <strong>
+                    {{ summary.get(
+                        "scheduled_break_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Historical blocks preserved</span>
+                <strong>
+                    {{ summary.get(
+                        "historical_block_count", 0
+                    ) }}
+                </strong>
+            </article>
+
+        </div>
+
+    </section>
+
+    <section class="schedule-panel">
+
+        <h2>Calendar changes</h2>
+
+        <div class="schedule-stats">
+
+            {% for kind, label in [
+                ("KEEP", "Retained"),
+                ("ADD", "Added"),
+                ("MOVE", "Moved"),
+                ("REMOVE", "Removed")
+            ] %}
+
+            <article>
+                <span>{{ label }}</span>
+                <strong data-testid="change-{{ kind | lower }}">
+                    {{ counts.get(kind, 0) }}
+                </strong>
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% for change in comparison.changes %}
+
+        <article class="recovery-change"
+                 data-testid="recovery-change">
+
+            <span class="recovery-tag
+                         recovery-{{ change.kind | lower }}">
+                {{ {
+                    "KEEP": "Retained",
+                    "ADD": "Added",
+                    "MOVE": "Moved",
+                    "REMOVE": "Removed"
+                }.get(change.kind, change.kind) }}
+            </span>
+
+            <div class="recovery-comparison">
+
+                <div>
+                    <small>Previous session</small>
+
+                    {% if change.old %}
+                    <strong>{{ change.old.title }}</strong>
+                    <p>{{ change.old.date_label }}</p>
+                    <p>
+                        {{ change.old.start_label }}
+                        -
+                        {{ change.old.end_label }}
+                    </p>
+                    <p>
+                        {{ change.old.original_capacity_kind | title }}
+                        capacity
+                    </p>
+                    {% else %}
+                    <p>No previous session</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <small>Proposed session</small>
+
+                    {% if change.new %}
+                    <strong>{{ change.new.title }}</strong>
+                    <p>{{ change.new.date_label }}</p>
+                    <p>
+                        {{ change.new.start_label }}
+                        -
+                        {{ change.new.end_label }}
+                    </p>
+                    <p>
+                        {{ change.new.original_capacity_kind | title }}
+                        capacity
+                    </p>
+                    {% else %}
+                    <p>No replacement session</p>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <p class="recovery-reason">
+                {{ change.reason }}
+            </p>
+
+        </article>
+
+        {% else %}
+
+        <p>No study or break changes were required.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="schedule-panel">
+
+        <h2>Reserve capacity</h2>
+
+        <div class="schedule-stats">
+
+            <article>
+                <span>Reserve booked</span>
+                <strong>
+                    {{ summary.get(
+                        "reserve_consumed_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Additional reserve booked</span>
+                <strong>
+                    {{ summary.get(
+                        "additional_reserve_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+            <article>
+                <span>Remaining reserve</span>
+                <strong>
+                    {{ summary.get(
+                        "remaining_reserve_minutes", 0
+                    ) }}m
+                </strong>
+            </article>
+
+        </div>
+
+        <p>
+            Reserve bookings in this proposal are
+            recommendations, not actual recorded study time.
+        </p>
+
+        <p>
+            Newly available time:
+            {{ summary.get("new_availability_minutes", 0) }}m.
+            Removed availability:
+            {{ summary.get("removed_availability_minutes", 0) }}m.
+        </p>
+
+    </section>
+
+    <section class="schedule-panel"
+             data-testid="recovery-risks">
+
+        <h2>Deadline risk assessment</h2>
+
+        {% for risk in comparison.risks %}
+
+        <article class="recovery-risk">
+
+            <span class="recovery-tag
+                         recovery-risk-{{ risk.risk_state | lower }}">
+                {{ risk.risk_state | replace("_", " ") | title }}
+            </span>
+
+            <h3>{{ risk.title }}</h3>
+
+            <p>
+                Required focus:
+                {{ risk.required_minutes }} minutes
+            </p>
+
+            <p>
+                Unscheduled focus:
+                {{ risk.unallocated_minutes }} minutes
+            </p>
+
+            <p>{{ risk.reason }}</p>
+
+            <p>
+                <strong>Recommended action:</strong>
+                {{ risk.recommended_action }}
+            </p>
+
+        </article>
+
+        {% else %}
+
+        <p>No deadline risk assessments in this proposal.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="schedule-panel">
+
+        <h2>Calendar comparison</h2>
+
+        <div class="recovery-comparison">
+
+            <div data-testid="previous-calendar">
+                <h3>Previous future schedule</h3>
+                {{ calendar_blocks(comparison.old_blocks) }}
+            </div>
+
+            <div data-testid="proposed-calendar">
+                <h3>Proposed future schedule</h3>
+                {{ calendar_blocks(comparison.new_blocks) }}
+            </div>
+
+        </div>
+
+    </section>
+
+    {% if proposal.unplaced_tasks %}
+
+    <section class="schedule-panel">
+
+        <h2>Remaining academic work</h2>
+
+        {% for task in proposal.unplaced_tasks %}
+
+        <article class="schedule-unplaced">
+
+            <strong>{{ task.main_task_title }}</strong>
+
+            {% if task.subtask_title %}
+                / {{ task.subtask_title }}
+            {% endif %}
+
+            <p>{{ task.unplaced_minutes }} minutes</p>
+
+            <p>{{ task.explanation }}</p>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+    {% endif %}
+
+    {% if proposal.proposal_status == "READY"
+        and proposal.period_status != "CLOSED" %}
+
+    <section class="schedule-panel">
+
+        <h2>Review and decide</h2>
+
+        <p>
+            Approving this proposal will activate your
+            recommended future calendar. Your historical
+            study records and previous versions are preserved.
+        </p>
+
+        <div class="schedule-actions">
+
+            <form method="post"
+                  action="{{ url_for(
+                      'schedules.approve',
+                      proposal_id=proposal.proposal_id
+                  ) }}"
+                  data-testid="recovery-approval-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="schedule-button"
+                        data-testid="recovery-approve"
+                        {% if proposal.is_stale
+                            or comparison.base_changed %}
+                        disabled
+                        {% endif %}>
+                    {% if proposal.proposal_reason == "RESTORE" %}
+                        Approve restoration
+                    {% else %}
+                        Approve recovery
+                    {% endif %}
+                </button>
+
+            </form>
+
+            <form method="post"
+                  action="{{ url_for(
+                      'schedules.reject',
+                      proposal_id=proposal.proposal_id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="schedule-danger-button">
+                    Reject proposal
+                </button>
+
+            </form>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+    <a href="{{ url_for(
+        'schedules.index',
+        period_id=proposal.period_id
+    ) }}">
+        &larr; Back to academic calendar
+    </a>
+
+</div>
+
+{% endblock %}

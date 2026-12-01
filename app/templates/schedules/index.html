@@ -1,0 +1,269 @@
+
+{% extends "base.html" %}
+
+{% from "schedules/_calendar_v6.html" import calendar_blocks, cal_icon %}
+{% from "shared/planning_tools.html" import planning_tools %}
+
+{% block title %}
+Academic Calendar | StudyWise
+{% endblock %}
+
+{% block content %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/schedules.css') }}">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/planning_tools.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar_upgrade.css') }}">
+<script src="{{ url_for('static', filename='js/calendar_history.js') }}" defer></script>
+<div class="schedule-page sw-calendar-v6">
+    <a class="sw-cal-back" href="{{ url_for('dashboard.index') }}">&larr; Academic dashboard</a>
+
+    <header class="schedule-header">
+
+        <div>
+
+            <span class="schedule-eyebrow">
+                INTELLIGENT ACADEMIC PLANNING
+            </span>
+
+            <h1>Academic calendar</h1>
+
+            <p>
+                {{ period.start_date }} — {{ period.end_date }}
+                <span class="sw-cal-period">{{ period.period_status | title }} planning period</span>
+            </p>
+
+        </div>
+
+        {% if not schedule and period.period_status != "CLOSED" %}
+
+        <form method="post"
+              action="{{ url_for(
+                  'schedules.generate',
+                  period_id=period.period_id
+              ) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="schedule-button" type="submit">
+
+                Generate intelligent schedule
+
+            </button>
+
+        </form>
+
+        {% endif %}
+
+
+        {% if schedule and period.period_status != "CLOSED" %}
+
+        <form method="post"
+              action="{{ url_for(
+                  'schedules.generate_recovery',
+                  period_id=period.period_id
+              ) }}"
+              data-testid="recovery-generate-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="schedule-button" type="submit">
+                Generate recovery proposal
+            </button>
+
+        </form>
+
+        {% endif %}
+
+
+    </header>
+
+    <section class="sw-tools-section" aria-labelledby="sw-calendar-tools-heading">
+        <h2 id="sw-calendar-tools-heading">Planning tools</h2>
+        {{ planning_tools(period, current='calendar', calendar_entry=true) }}
+    </section>
+
+    <div class="sw-cal-history-actions" data-history-actions hidden>
+      <button type="button" class="schedule-secondary-button" data-history-open="schedule-proposals" aria-haspopup="dialog" aria-controls="schedule-proposals-dialog">{{ cal_icon('file') }} Schedule proposals <span class="sw-cal-count">{{ proposals | length }}</span></button>
+      <button type="button" class="schedule-secondary-button" data-history-open="schedule-versions" aria-haspopup="dialog" aria-controls="schedule-versions-dialog">{{ cal_icon('history') }} Approved version history <span class="sw-cal-count">{{ history | length }}</span></button>
+    </div>
+    {% if schedule %}
+
+    <section class="schedule-panel">
+
+        <h2>Approved schedule</h2>
+
+        <p>
+
+            Version {{ schedule.version_number }}
+
+            · {{ period.period_status | title }} planning period
+
+        </p>
+
+        {% if schedule.needs_recovery %}
+
+        <div class="schedule-warning">
+
+            Your academic inputs have changed.
+            This schedule needs recovery.
+
+        </div>
+
+        {% endif %}
+
+        {% set studies = blocks
+            | selectattr("block_kind", "equalto", "STUDY")
+            | list %}
+
+        {% set breaks = blocks
+            | selectattr("block_kind", "equalto", "BREAK")
+            | list %}
+
+        {% set reserves = blocks
+            | selectattr("block_kind", "equalto", "RESERVE")
+            | list %}
+
+        <div class="schedule-stats sw-cal-metrics">
+          {% set metrics = [('Scheduled focus', studies | sum(attribute='duration_minutes'), 'book', 'study', 'Planned study time'), ('Suggested breaks', breaks | sum(attribute='duration_minutes'), 'coffee', 'break', 'Rest between study blocks'), ('Protected reserve', reserves | sum(attribute='duration_minutes'), 'shield', 'reserve', 'Time held for unexpected changes'), ('Study sessions', studies | length, 'layers', 'sessions', 'Scheduled study blocks')] %}
+          {% for label, value, icon, kind, description in metrics %}
+          <article class="sw-cal-metric sw-cal-tone-{{ kind }}">
+            <div class="sw-cal-metric-top"><span>{{ label }}</span><span class="sw-cal-icon">{{ cal_icon(icon) }}</span></div>
+            <strong>{{ value }}{% if kind != 'sessions' %}m{% endif %}</strong>
+            {% if kind != 'sessions' %}<span class="sw-cal-hours">{{ value // 60 }}h {{ value % 60 }}m</span>{% endif %}
+            <small>{{ description }}</small>
+          </article>
+          {% endfor %}
+        </div>
+
+        {{ calendar_blocks(blocks) }}
+
+    </section>
+
+    {% else %}
+
+    <section class="schedule-panel schedule-empty">
+
+        <h2>No approved schedule yet</h2>
+
+        <p>
+            Generate a schedule, review the proposal
+            and approve it to create your academic calendar.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+
+    <section class="schedule-panel sw-cal-history" id="schedule-proposals" data-history-panel>
+        <div class="sw-cal-history-head"><div><h2 id="schedule-proposals-title">Schedule proposals</h2><p>Review generated proposals and their current status.</p></div><button type="button" class="sw-cal-close" data-history-close hidden aria-label="Close schedule proposals">{{ cal_icon('x') }}</button></div>
+
+        {% for proposal in proposals %}
+
+        <div class="schedule-history-row">
+
+            <div>
+
+                <strong>
+                    Proposal #{{ proposal.proposal_id }}
+                </strong>
+
+                {% set outdated = proposal.proposal_status == 'READY' and proposal.source_input_revision != period.input_revision %}
+                <p>{{ proposal.proposal_reason | title }} <span class="sw-cal-badge" data-state="{{ 'outdated' if outdated else proposal.proposal_status | lower }}">{{ 'Outdated' if outdated else proposal.proposal_status | title }}</span></p>
+
+            </div>
+
+            <a class="schedule-secondary-button"
+               href="{{ url_for(
+                   'schedules.preview',
+                   proposal_id=proposal.proposal_id
+               ) }}">
+
+                View proposal
+
+            </a>
+
+        </div>
+
+        {% else %}
+
+        <p>No proposals generated yet.</p>
+
+        {% endfor %}
+
+    </section>
+
+
+    <section class="schedule-panel sw-cal-history" id="schedule-versions" data-history-panel>
+        <div class="sw-cal-history-head"><div><h2 id="schedule-versions-title">Approved version history</h2><p>Review past versions or request a restoration proposal.</p></div><button type="button" class="sw-cal-close" data-history-close hidden aria-label="Close approved version history">{{ cal_icon('x') }}</button></div>
+
+        {% for version in history %}
+
+        <div class="schedule-history-row">
+
+            <div>
+
+                <strong>
+                    Version {{ version.version_number }}
+                </strong>
+
+                <p>
+                    {{ version.change_summary or "" }}
+                </p>
+
+            </div>
+
+            <span class="sw-cal-badge" data-state="{{ 'approved' if version.superseded_at_utc is none else 'previous' }}">{{ 'Current' if version.superseded_at_utc is none else 'Previous version' }}</span>
+
+            {% if schedule
+                and version.superseded_at_utc is not none
+                and period.period_status != "CLOSED" %}
+
+            <form method="post"
+                  action="{{ url_for(
+                      'schedules.restore_version',
+                      period_id=period.period_id,
+                      version_id=version.version_id
+                  ) }}"
+                  data-testid="restore-version-{{ version.version_id }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="schedule-secondary-button">
+                    Restore version
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+        {% else %}
+
+        <p>No approved versions yet.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <a href="{{ url_for(
+        'planning.detail',
+        period_id=period.period_id
+    ) }}">
+
+        &larr; Back to planning period
+
+    </a>
+
+</div>
+
+{% endblock %}

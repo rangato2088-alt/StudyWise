@@ -1,0 +1,391 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Confirm Study Progress | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_timer.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/study_progress.css') }}">
+
+<div class="timer-page sw-focus-v4 sw-focus-review">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_v4.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/focus_workspace.css') }}">
+<nav class="sw-focus-nav" aria-label="Study workspace">
+<a href="{{ url_for('study_timer.index') }}"{% if request.blueprint == 'study_timer' %} aria-current="page"{% endif %}>Focus timer</a>
+<a href="{{ url_for('study_progress.index') }}"{% if request.blueprint == 'study_progress' %} aria-current="page"{% endif %}>Progress review</a>
+<a href="{{ url_for('study_history.index') }}"{% if request.blueprint == 'study_history' %} aria-current="page"{% endif %}>Study history</a>
+</nav>
+
+    <header class="timer-header">
+
+        <span class="timer-eyebrow">
+            REFLECT AND IMPROVE
+        </span>
+
+        <h1>Study progress review</h1>
+
+        <p>{{ review.title }}</p>
+
+    </header>
+<section class="sf-hero" aria-label="Study guide"><div><span class="sf-kicker">STUDYWISE / FOCUS</span><h2>Reflect, confirm, move forward.</h2><p>Review the recorded time and choose what actually happened. Only your confirmed outcome changes academic progress.</p></div><img src="{{ url_for('static', filename='images/focus_illustration.svg') }}" alt="" width="300" height="160"></section>
+<div class="sf-grid sf-review-grid">
+
+    <section class="timer-panel">
+
+        <h2>Session summary</h2>
+
+        <div class="timer-statistics">
+
+            <article>
+
+                <span>Actual focus</span>
+
+                <strong>
+                    {{ review.actual_study_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Actual breaks</span>
+
+                <strong>
+                    {{ review.actual_break_minutes }}m
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Paused time</span>
+
+                <strong>
+                    {{ review.actual_paused_minutes }}m
+                </strong>
+
+            </article>
+
+        </div>
+
+        <div class="progress-workload">
+
+            <span>Current remaining workload</span>
+
+            <strong>
+                {{ review.remaining_focus_minutes }} minutes
+            </strong>
+
+        </div>
+
+        <p class="progress-help">
+
+            Study duration is automatically calculated
+            from recorded timer events. Whole minutes are used in the work log; pauses remain separately recorded in timer events.
+
+        </p>
+
+    {% if review.recovery.requires_review %}
+
+    <div class="timer-notice" role="alert">
+
+        <strong>Uncertain study duration</strong>
+
+        {% for reason in review.recovery.reasons %}
+            <p>{{ reason }}</p>
+        {% endfor %}
+
+        <p>
+            Select Unsure to save this session
+            without changing academic progress.
+        </p>
+
+    </div>
+
+    {% endif %}
+    </section>
+
+    <div class="sf-review-main">
+    {% if review.can_confirm %}
+    {% set submitted = form_data|default({}) %}
+
+    <section class="timer-panel">
+
+        <h2>How much progress did you make?</h2>
+
+        <form method="post"
+              action="{{ url_for(
+                  'study_progress.confirm',
+                  session_id=review.session_id
+              ) }}"
+              id="progress-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="progress-options">
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="COMPLETED" {% if submitted.get('outcome') == 'COMPLETED' and not review.recovery.requires_review %}checked{% endif %}
+                           {% if review.recovery.requires_review %}
+                               disabled
+                           {% endif %}
+                           required>
+
+                    <div>
+
+                        <strong>Completed</strong>
+
+                        <span>
+                            I finished the entire task.
+                        </span>
+
+                    </div>
+
+                </label>
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="PARTIAL" {% if submitted.get('outcome') == 'PARTIAL' and not review.recovery.requires_review %}checked{% endif %}
+                           {% if review.recovery.requires_review %}
+                               disabled
+                           {% endif %}>
+
+                    <div>
+
+                        <strong>Partially completed</strong>
+
+                        <span>
+                            Some academic work remains.
+                        </span>
+
+                    </div>
+
+                </label>
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="NOT_COMPLETED" {% if submitted.get('outcome') == 'NOT_COMPLETED' and not review.recovery.requires_review %}checked{% endif %}
+                           {% if review.recovery.requires_review %}
+                               disabled
+                           {% endif %}>
+
+                    <div>
+
+                        <strong>No progress</strong>
+
+                        <span>
+                            Keep my existing workload estimate.
+                        </span>
+
+                    </div>
+
+                </label>
+
+                <label class="progress-option">
+
+                    <input type="radio"
+                           name="outcome"
+                           value="UNKNOWN" {% if submitted.get('outcome') == 'UNKNOWN' or review.recovery.requires_review %}checked{% endif %}>
+
+                    <div>
+
+                        <strong>Unsure</strong>
+
+                        <span>
+                            I cannot estimate my progress yet.
+                        </span>
+
+                    </div>
+
+                </label>
+
+            </div>
+
+            <div id="remaining-work-section" hidden>
+
+                <label for="remaining_minutes">
+
+                    Estimated remaining workload
+
+                </label>
+
+                <input type="number"
+                       name="remaining_minutes" data-sw-duration
+                       id="remaining_minutes"
+                       min="1"
+                       max="4294967295"
+                       step="1"
+                       value="{{ submitted.get('remaining_minutes', review.remaining_focus_minutes) }}"
+                       disabled>
+
+                <p class="progress-help">
+
+                    Estimate how much focused study time
+                    you still need to finish this task.
+
+                </p>
+
+            </div>
+
+            <label for="student_note">
+
+                Study notes (optional)
+
+            </label>
+
+            <textarea name="student_note"
+                      id="student_note"
+                      rows="4"
+                      maxlength="2000"
+                      placeholder="What did you accomplish?">{{ submitted.get('student_note', '') }}</textarea>
+
+            <div class="progress-workload">
+
+                <span>Remaining workload after confirmation</span>
+                <small class="sf-muted">Preview only · no changes until you confirm</small>
+
+                <strong id="updated-workload"
+                        data-original="{{ review.remaining_focus_minutes }}"
+                        aria-live="polite">
+
+                    {{ review.remaining_focus_minutes }} minutes
+
+                </strong>
+
+            </div>
+
+            <div class="timer-actions">
+
+                <button type="submit"
+                        class="timer-button"
+                        id="confirm-progress">
+
+                    Confirm academic progress
+
+                </button>
+
+            </div>
+
+        </form>
+        <a class="sf-link" href="{{ url_for('study_progress.index') }}">Review later (unsaved changes will be lost) →</a>
+
+    </section>
+
+    {% elif review.existing_log %}
+
+    <section class="timer-panel">
+
+        <h2>Progress recorded successfully</h2>
+
+        <div class="progress-workload">
+
+            <span>Recorded outcome</span>
+
+            <strong>
+
+                {{ review.existing_log.outcome
+                    | replace("_", " ")
+                    | title }}
+
+            </strong>
+
+        </div>
+
+        <p>
+
+            Verification:
+            {{ review.existing_log.verification_state | title }}
+
+        </p>
+
+        {% if review.existing_log.student_note %}
+
+        <p class="progress-note">
+
+            {{ review.existing_log.student_note }}
+
+        </p>
+
+        {% endif %}
+
+        {% if review.existing_log.verification_state == "UNCERTAIN" %}
+
+        <div class="timer-notice">
+
+            Your progress is uncertain.
+            Academic workload remains unchanged.
+
+        </div>
+
+        {% endif %}
+
+        <div class="sf-result-links"><a class="timer-secondary-button" href="{{ url_for('study_history.index') }}">View study history</a><a class="timer-secondary-button" href="{{ request.script_root }}/schedules/">Check calendar &amp; recovery</a><a class="timer-secondary-button" href="{{ request.script_root }}/tasks/">Academic tasks</a></div>
+        <div class="timer-actions">
+
+            <a class="timer-button"
+               href="{{ url_for('study_timer.index') }}">
+
+                Start another study session
+
+            </a>
+
+        </div>
+
+    </section>
+
+    {% else %}
+
+    <section class="timer-panel">
+
+        <h2>Progress confirmation unavailable</h2>
+
+        <p>
+
+            This session cannot currently be confirmed.
+            Check whether the timer has stopped or
+            the academic task is already completed.
+
+        </p>
+
+    </section>
+
+    {% endif %}
+
+    </div></div>
+    <div class="sf-bottom-links"><a href="{{ url_for('study_progress.index') }}">
+
+        &larr; Pending study reviews
+
+    </a>
+
+    <a href="{{ url_for('dashboard.index') }}">
+
+        Academic dashboard
+
+    </a></div>
+
+</div>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/duration_fields.css') }}">
+<script src="{{ url_for('static', filename='js/duration_fields.js') }}" defer></script>
+<script src="{{ url_for(
+    'static',
+    filename='js/study_progress.js'
+) }}" defer></script>
+
+{% endblock %}

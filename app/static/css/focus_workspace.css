@@ -1,0 +1,20 @@
+/* Shared study workspace. Existing timer calculations remain unchanged. */
+.sw-focus-nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .5rem;padding:.5rem;border:1px solid var(--sw-line,#94a3b8);border-radius:14px;background:var(--surface,transparent)}
+.sw-focus-nav a{display:flex;align-items:center;justify-content:center;flex:1 1 130px;min-height:44px;padding:.5rem;border-radius:9px;text-decoration:none;font-weight:600;color:inherit}
+.sw-focus-nav a[aria-current=page]{background:#4f46e5;color:white}
+.timer-page{--timer-accent:#4338ca;width:min(820px,94%);gap:18px}
+[data-theme=dark] .timer-page{--timer-accent:#a5b4fc}
+.timer-page .timer-panel{background:var(--surface,transparent);border-radius:16px;padding:clamp(16px,4vw,32px)}
+.timer-page .timer-clock{width:min(320px,90%)}
+.timer-page #timer-display{font-size:clamp(36px,7vw,64px);line-height:1.1}
+.timer-page .timer-button{background:#4f46e5;color:white}
+.timer-page button,.timer-page select,.timer-page .timer-actions a{min-height:44px}
+.timer-page [hidden]{display:none!important}
+.sw-focus-toggle{display:flex;justify-content:center;margin-top:1rem}
+.sw-focus-toggle button{border:1px solid var(--sw-line,#94a3b8);background:transparent;color:inherit;border-radius:9px;padding:8px 14px;cursor:pointer;font:inherit}
+.sw-focus-nav a:focus-visible,.timer-page :focus-visible{outline:3px solid var(--timer-accent,#4f46e5);outline-offset:3px}
+.sw-focus-summary meter{width:100%;height:24px;accent-color:#4f46e5}
+body.sw-focus-active .sw-sidebar,body.sw-focus-active .sw-workspace .auth-header,body.sw-focus-active .sw-focus-nav{display:none!important}
+body.sw-focus-active .sw-shell{grid-template-columns:minmax(0,1fr)}
+@media(max-width:480px){.timer-page .timer-actions>*{flex:1 1 100%}.timer-page .timer-statistics{grid-template-columns:1fr}.sw-focus-nav a{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.timer-page .timer-progress{transition:none}}

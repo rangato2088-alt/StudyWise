@@ -1,0 +1,274 @@
+
+{% extends "base.html" %}
+
+{% set page_title = "Edit Planning Period" if period else "Create Planning Period" %}
+
+{% block title %}
+{{ page_title }} | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/planning.css') }}">
+
+<main class="planning-container">
+
+    <header class="planning-header">
+
+        <div class="planning-eyebrow">
+            YOUR TIME. YOUR FUTURE.
+        </div>
+
+        <h1>{{ page_title }}</h1>
+
+        <p>
+            Build an academic plan that fits your
+            goals and personal availability.
+        </p>
+
+    </header>
+
+    <form method="post" class="planning-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <section class="planning-card">
+
+            <h2>01. Choose your planning period</h2>
+
+            <p>
+                How long would you like to plan ahead?
+            </p>
+
+            {% set selected_length = form_data.get(
+                'length_kind',
+                period.length_kind if period else '7_DAYS'
+            ) %}
+
+            <div class="planning-options">
+
+                {% for value, title, description in [
+                    ('7_DAYS', '1 Week', '7 days'),
+                    ('14_DAYS', '2 Weeks', '14 days'),
+                    ('CALENDAR_MONTH', '1 Month', 'Calendar month'),
+                    ('CUSTOM', 'Custom', 'Choose your own dates')
+                ] %}
+
+                <label class="planning-option">
+
+                    {% if selected_length == value %}
+
+                    <input type="radio"
+                           name="length_kind"
+                           value="{{ value }}"
+                           checked
+                           required>
+
+                    {% else %}
+
+                    <input type="radio"
+                           name="length_kind"
+                           value="{{ value }}"
+                           required>
+
+                    {% endif %}
+
+                    <div class="planning-option-body">
+
+                        <strong>{{ title }}</strong>
+
+                        <small>{{ description }}</small>
+
+                    </div>
+
+                </label>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="planning-field">
+
+                <label for="start_date">
+                    Start date
+                </label>
+
+                <input type="date"
+                       id="start_date"
+                       name="start_date"
+                       min="{{ student_today.isoformat() }}"
+                       value="{{ form_data.get(
+                           'start_date',
+                           period.start_date.isoformat() if period else ''
+                       ) }}"
+                       required>
+
+            </div>
+
+            <div class="planning-field"
+                 id="custom-end-date">
+
+                <label for="end_date">
+                    Custom end date
+                </label>
+
+                <input type="date"
+                       id="end_date"
+                       name="end_date"
+                       value="{{ form_data.get(
+                           'end_date',
+                           form_data.get(
+                               'custom_end_date',
+                               period.end_date.isoformat() if period else ''
+                           )
+                       ) }}">
+
+            </div>
+
+        </section>
+
+        <section class="planning-card">
+
+            <h2>02. Study capacity allocation</h2>
+
+            <p>
+                Choose how much of your available time
+                to allocate to studying and planned breaks.
+                The remaining time is reserved for
+                unexpected academic work.
+            </p>
+
+            {% set selected_allocation = form_data.get(
+                'allocation_percent',
+                period.allocation_percent if period else '80'
+            ) | string %}
+
+            {% if selected_allocation not in ['70', '80', '90', '100'] %}
+
+                {% set selected_allocation = '80' %}
+
+            {% endif %}
+
+            <div class="planning-options allocation-options">
+
+                {% for value in ['70', '80', '90', '100'] %}
+
+                <label class="planning-option">
+
+                    {% if selected_allocation == value %}
+
+                    <input type="radio"
+                           name="allocation_percent"
+                           value="{{ value }}"
+                           checked
+                           required>
+
+                    {% else %}
+
+                    <input type="radio"
+                           name="allocation_percent"
+                           value="{{ value }}"
+                           required>
+
+                    {% endif %}
+
+                    <div class="planning-option-body">
+
+                        <strong>{{ value }}%</strong>
+
+                    </div>
+
+                </label>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="allocation-bar"
+                 role="img"
+                 aria-label="Study capacity allocation">
+
+                <div id="normal-allocation"
+                     class="normal-allocation">
+                </div>
+
+                <div class="reserve-allocation">
+                </div>
+
+            </div>
+
+            <div class="allocation-summary">
+
+                <div>
+
+                    <strong id="normal-percent">
+                        {{ selected_allocation }}%
+                    </strong>
+
+                    <p>Study and planned breaks</p>
+
+                </div>
+
+                <div>
+
+                    <strong id="reserve-percent">
+                        {{ 100 - selected_allocation|int }}%
+                    </strong>
+
+                    <p>Reserve capacity</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="planning-card">
+
+            <h2>03. Your planning summary</h2>
+
+            <p id="period-summary">
+                Choose your dates to preview your plan.
+            </p>
+
+            <p>
+                Your planning period will remain a draft
+                while you prepare your academic information.
+            </p>
+
+        </section>
+
+        <button type="submit"
+                class="planning-button planning-primary">
+
+            {% if period %}
+
+                Save Changes →
+
+            {% else %}
+
+                Create Planning Period →
+
+            {% endif %}
+
+        </button>
+
+        <a class="planning-back"
+           href="{{ url_for('planning.index') }}">
+
+            ← Cancel
+
+        </a>
+
+    </form>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/planning.js') }}"
+        defer>
+</script>
+
+{% endblock %}

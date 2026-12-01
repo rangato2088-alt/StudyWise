@@ -1,0 +1,311 @@
+
+{% extends "base.html" %}
+
+{% from "tasks/_fields.html" import styles, duration %}
+
+{% block title %}
+Academic Tasks | StudyWise
+{% endblock %}
+
+{% block content %}
+
+{{ styles() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_tasks_v2.css') }}">
+
+<div class="planning-container availability-page subjects-page tasks-page sw-tasks-v2">
+
+    <header class="availability-header task-page-header">
+
+        <div>
+
+            <span class="sw-task-kicker">Curriculum &amp; workload manager</span>
+            <h1>My academic tasks</h1>
+
+            <p>
+                Organise your assignments, examinations
+                and academic workload.
+            </p>
+
+        </div>
+
+        <a class="task-primary-link"
+           href="{{ url_for('tasks.create') }}">
+
+            + New academic task
+
+        </a>
+
+    </header>
+
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+    {% set total_minutes = summaries
+        | sum(attribute='total_remaining_focus_minutes') %}
+
+
+    <div class="sw-task-bento">
+    <section class="planning-card sw-dependency-card">
+
+        <h2>Task dependencies</h2>
+
+        <p>
+            Define prerequisite tasks and organise
+            the correct order of your academic work.
+        </p>
+
+        <a class="task-primary-link"
+           href="{{ url_for('dependencies.index') }}">
+
+            Manage Task Dependencies &rarr;
+
+        </a>
+
+    </section>
+
+
+    <section class="task-stat-grid">
+
+        <article class="planning-card">
+
+            <p>Total academic tasks <span aria-hidden="true">✓</span></p>
+
+            <strong class="task-stat-value">
+
+                {{ summaries | length }}
+
+            </strong>
+
+        </article>
+
+        <article class="planning-card">
+
+            <p>Pending study units <span aria-hidden="true">▦</span></p>
+
+            <strong class="task-stat-value">
+
+                {{ summaries | sum(attribute='pending_count') }}
+
+            </strong>
+
+        </article>
+
+        <article class="planning-card">
+
+            <p>Remaining focus time <span aria-hidden="true">◷</span></p>
+
+            <strong class="task-stat-value">
+
+                {{ duration(total_minutes) }}
+
+            </strong>
+
+        </article>
+
+    </section>
+    </div>
+
+    <section class="planning-card sw-task-panel">
+
+        <h2>Your academic tasks</h2>
+
+        {% if summaries %}
+
+        <div class="sw-status-pills" hidden role="group" aria-label="Filter by task status">
+{% for value, label in [('', 'All statuses'), ('COMPLETED', 'Completed'), ('NOT_STARTED', 'Not Started'), ('IN_PROGRESS', 'In Progress')] %}
+<button type="button" data-filter-state="{{ value }}" aria-pressed="{{ 'true' if not value else 'false' }}">{{ label }}</button>
+{% endfor %}
+</div>
+<div class="sw-academic-filters" hidden id="academic-filters">
+<label for="academic-state">Status <select id="academic-state"><option value="">All statuses</option><option value="NOT_STARTED">Not started</option><option value="IN_PROGRESS">In progress</option><option value="COMPLETED">Completed</option></select></label>
+<label for="academic-sort">Sort by <select id="academic-sort"><option value="original">Default order</option><option value="importance">Highest importance</option><option value="deadline">Earliest deadline</option><option value="workload">Most remaining work</option></select></label>
+<button type="button" id="academic-reset" class="availability-secondary-button">Reset filters</button>
+<p id="academic-count" role="status" aria-live="polite"></p></div>
+<label for="task-search">Search tasks</label>
+
+        <input type="search"
+               id="task-search"
+               placeholder="Search by task title or subject">
+
+        <p id="task-search-empty" hidden>
+            No matching academic tasks.
+        </p>
+
+        <div class="task-list">
+
+            {% for item in summaries %}
+
+            {% set task = item.main_task %}
+
+            {% set subject_name = namespace(value='No subject') %}
+
+            {% for subject in subjects %}
+                {% if subject.subject_id == task.subject_id %}
+                    {% set subject_name.value = subject.subject_name %}
+                {% endif %}
+            {% endfor %}
+
+            <article class="task-item"
+                     data-search="{{ task.title }} {{ subject_name.value }}"
+                     data-state="{{ item.progress_state }}" data-importance="{{ task.importance }}"
+                     data-workload="{{ item.total_remaining_focus_minutes }}" data-deadline="{{ item.local_deadline or '' }}">
+
+                <div class="task-item-heading">
+
+                    <div class="sw-task-title">
+
+                        <h3>{{ task.title }}</h3>
+
+                        <p class="sw-subject-chip">{{ subject_name.value }}</p>
+
+                    </div>
+
+                    <span class="task-status">
+
+                        {{ item.progress_state
+                            | replace('_', ' ')
+                            | title }}
+
+                    </span>
+
+                </div>
+
+                <div class="sw-unit-progress">
+<label>Study units completed: {{ item.unit_count - item.pending_count }} / {{ item.unit_count }} <span class="sw-task-percent">({{ ((item.unit_count - item.pending_count) * 100 / item.unit_count) | round | int if item.unit_count else 0 }}%)</span></label>
+<progress aria-label="Completed study units" max="{{ item.unit_count or 1 }}" value="{{ item.unit_count - item.pending_count }}"></progress>
+</div>
+<div class="task-meta">
+
+                    <span>
+
+                        {% if task.task_kind == 'GROUP' %}
+
+                            Group task -
+                            {{ item.unit_count }} subtasks
+
+                        {% else %}
+
+                            Standalone task
+
+                        {% endif %}
+
+                    </span>
+
+                    <span>
+
+                        Importance: {{ task.importance }}/5
+
+                    </span>
+
+                    <span>
+
+                        {{ duration(item.total_remaining_focus_minutes) }}
+
+                        remaining
+
+                    </span>
+
+                </div>
+
+                <div class="sw-task-footer">
+                <p>
+
+                    Deadline:
+
+                    {% if item.local_deadline %}
+
+                        {{ item.local_deadline | replace('T', ' ') }}
+
+                    {% else %}
+
+                        No deadline
+
+                    {% endif %}
+
+                </p>
+
+                <div class="task-actions">
+
+                    <a class="availability-secondary-button"
+                       href="{{ url_for('tasks.detail', main_task_id=task.main_task_id) }}#add-subtask">
+
+                        Add subtask
+
+                    </a>
+
+                    <a class="availability-secondary-button"
+                       href="{{ url_for('tasks.edit', main_task_id=task.main_task_id) }}">
+
+                        Edit
+
+                    </a>
+
+                    <form method="post"
+                          class="task-delete-form"
+                          action="{{ url_for('tasks.delete', main_task_id=task.main_task_id) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="availability-delete-button">
+
+                            Delete
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+                </div>
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="subject-empty">
+
+            <h3>No academic tasks yet.</h3>
+
+            <p>
+                Create your first academic task
+                to begin organising your workload.
+            </p>
+
+            <a class="task-primary-link"
+               href="{{ url_for('tasks.create') }}">
+
+                Create first task
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <a class="availability-back-link"
+       href="{{ request.script_root }}/academic-dashboard/">
+
+        Back to academic dashboard
+
+    </a>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/tasks.js') }}"
+        defer></script>
+<script src="{{ url_for('static', filename='js/academic_workspace.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/academic_tasks_v2.js') }}" defer></script>
+
+{% endblock %}

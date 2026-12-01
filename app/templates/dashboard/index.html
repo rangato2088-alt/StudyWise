@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Academic Dashboard | StudyWise{% endblock %}
+{% macro icon(name) %}
+{% set paths = {'book':'M12 5v16 M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z','clock':'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','check':'M8 12l3 3 5-6 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','hourglass':'M6 3h12M6 21h12M7 3v4l10 10v4M17 3v4L7 17v4','bolt':'M13 2 4 14h7l-1 8 10-13h-7z','lock':'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3','calendar':'M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18','arrow':'M4 12h15 M13 6l6 6-6 6','play':'M8 5l11 7-11 7z','branch':'M5 4v12a4 4 0 0 0 4 4h9 M5 9h9a4 4 0 0 0 4-4 M15 2l3 3 3-3','review':'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5','history':'M3 12a9 9 0 1 1 3 7 M3 4v8h8 M12 7v5l4 3','spark':'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z','search':'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M15 15l5 5','warning':'M12 3 2 21h20L12 3z M12 9v5 M12 17v1'} %}
+<svg class="sd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ paths[name] }}"/></svg>
+{% endmacro %}
+{% macro duration(minutes) %}{{ (minutes // 60)|int }}h {{ '%02d'|format((minutes % 60)|int) }}m{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_dashboard.css') }}">
+<div class="sw-dash">
+  {% set total = dashboard.pending_task_count + dashboard.completed_task_count %}
+  {% set pct = (100 * dashboard.completed_task_count / total)|round(0,'floor')|int if total else 0 %}
+  <header class="sd-hero">
+    <div class="sd-hero-copy">
+      <span class="sd-kicker">YOUR STUDY WORKSPACE</span>
+      <h1>Academic dashboard</h1>
+      {% set name = g.current_user.display_name|default('',true)|trim if g.current_user is defined and g.current_user else '' %}
+      <p>{% if name %}Welcome back, {{ name }}. {% endif %}Know what matters next. Plan, focus and make progress.</p>
+      <div class="sd-hero-meta">{% if dashboard.local_date is defined and dashboard.local_date %}<span>{{ icon('calendar') }} {{ dashboard.local_date.strftime('%A, %d %B %Y') }}</span>{% endif %}<span>{{ icon('clock') }} {{ dashboard.timezone_name }}</span></div>
+      <a class="sd-hero-link" href="{{ url_for('planning.index') }}">Manage academic plans {{ icon('arrow') }}</a>
+    </div>
+    <section class="sd-spotlight" aria-label="Next scheduled study session">
+      <div class="sd-spot-top"><span>{{ icon('clock') }} UP NEXT</span>{% if dashboard.upcoming %}{% set next_item=dashboard.upcoming[0] %}<span class="sd-spot-pill">{{ ((next_item.local_end - next_item.local_start).total_seconds() // 60)|int }}m block</span>{% endif %}</div>
+      {% if dashboard.upcoming %}
+        <h2>{{ next_item.title }}{% if next_item.subtask_title %} · {{ next_item.subtask_title }}{% endif %}</h2>
+        <p>{{ 'Today' if next_item.local_start.date() == dashboard.local_date else next_item.local_start.strftime('%a, %d %b') }} · {{ next_item.local_start.strftime('%H:%M') }} – {{ next_item.local_end.strftime('%H:%M') }}</p>
+        <div class="sd-spot-actions"><a class="sd-primary" href="{{ url_for('schedules.index',period_id=next_item.period_id) }}">Open session calendar {{ icon('arrow') }}</a><a class="sd-hero-secondary" href="{{ url_for('study_timer.index') }}">{{ icon('play') }} Focus timer</a></div>
+      {% else %}
+        <h2>No upcoming sessions</h2><p>Review your plans or use the focus timer to study an eligible task.</p>
+        <div class="sd-spot-actions"><a class="sd-primary" href="{{ url_for('planning.index') }}">Manage plans {{ icon('arrow') }}</a><a class="sd-hero-secondary" href="{{ url_for('study_timer.index') }}">{{ icon('play') }} Focus timer</a></div>
+      {% endif %}
+    </section>
+  </header>
+  <section aria-label="Academic overview" class="sd-metrics">
+    {% for label,value,kind,note,endpoint in [('Academic tasks',dashboard.main_task_count,'book','Main academic tasks','tasks.index'),('Pending study tasks',dashboard.pending_task_count,'clock','Unfinished study units','tasks.index'),('Completed study tasks',dashboard.completed_task_count,'check','Completed study units','study_history.index'),('Remaining workload',duration(dashboard.remaining_focus_minutes),'hourglass','Focus time still needed','tasks.index'),('Ready tasks',dashboard.ready_task_count,'bolt','Prerequisites satisfied','dependencies.index'),('Blocked tasks',dashboard.blocked_task_count,'lock','Waiting for prerequisites','dependencies.index')] %}
+    <a class="sd-card sd-metric sd-metric-{{ loop.index }}" href="{{ url_for(endpoint) }}"><div class="sd-metric-top"><span>{{ label }}</span><span class="sd-icon-tile">{{ icon(kind) }}</span></div><strong>{{ value }}</strong><span class="sd-metric-note">{{ note }}</span></a>
+    {% endfor %}
+  </section>
+  <section class="sd-card sd-progress"><div><h2>Task completion</h2><p>{{ dashboard.completed_task_count }} of {{ total }} study tasks completed</p></div><div class="sd-progress-track"><div><span>Study units completed</span><strong>{{ pct }}%</strong></div><progress aria-label="Task completion" value="{{ pct }}" max="100">{{ pct }}%</progress></div><a class="sd-outline" href="{{ url_for('study_history.index') }}">{{ icon('history') }} Study history {{ icon('arrow') }}</a></section>
+  <section class="sd-agenda" aria-label="Study agenda and deadlines" data-sd-filter-root>
+    <div class="sd-agenda-top"><div><h2>Plan your next steps</h2><p>Upcoming sessions and deadlines at a glance.</p></div><div class="sd-search" data-sd-controls hidden><label for="sd-search">Search displayed sessions and deadlines</label><div>{{ icon('search') }}<input id="sd-search" type="search" placeholder="Search tasks or sessions…" autocomplete="off"><button type="button" data-sd-clear aria-label="Clear search">×</button></div></div></div>
+    <div class="sd-columns">
+      <section class="sd-card sd-list" aria-labelledby="sd-sessions-title"><div class="sd-heading"><h2 id="sd-sessions-title">Upcoming study sessions</h2><a class="sd-text-link" href="{{ url_for('planning.index') }}">All plans {{ icon('arrow') }}</a></div><p class="sd-muted">Next five scheduled sessions · {{ dashboard.timezone_name }}</p>
+        {% for item in dashboard.upcoming %}{% if loop.changed(item.local_start.date()) %}{% if not loop.first %}</div>{% endif %}<div class="sd-day-group" data-sd-group><div class="sd-day">{{ icon('calendar') }} <span>{{ 'Today' if item.local_start.date() == dashboard.local_date else item.local_start.strftime('%a, %d %b') }}</span><span class="sd-day-date">{{ item.local_start.strftime('%d %b %Y') }}</span></div>{% endif %}
+        <article class="sd-entry sd-session" data-sd-session><span class="sd-index" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span><div class="sd-session-info"><h3>{{ item.title }}{% if item.subtask_title %} · {{ item.subtask_title }}{% endif %}</h3><p>{{ item.local_start.strftime('%H:%M') }} – {{ item.local_end.strftime('%H:%M') }} · {{ ((item.local_end - item.local_start).total_seconds() // 60)|int }}m</p></div><a class="sd-small-link" href="{{ url_for('schedules.index',period_id=item.period_id) }}">Calendar {{ icon('arrow') }}</a></article>{% if loop.last %}</div>{% endif %}
+        {% else %}<div class="sd-empty">{{ icon('calendar') }}<h3>No upcoming sessions</h3><p>Create or review a study plan to schedule your work.</p><a href="{{ url_for('planning.index') }}">Manage plans &rarr;</a></div>{% endfor %}
+        <p class="sd-no-match" data-sd-session-empty role="status" hidden>No displayed sessions match your search.</p>
+      </section>
+      <section class="sd-card sd-list" aria-labelledby="sd-deadlines-title"><div class="sd-heading"><h2 id="sd-deadlines-title">Upcoming &amp; overdue deadlines</h2><a class="sd-text-link" href="{{ url_for('tasks.index') }}">All tasks {{ icon('arrow') }}</a></div><p class="sd-muted">Earliest five unfinished academic tasks with deadlines</p>
+        {% if dashboard.deadlines %}<div class="sd-filters" data-sd-controls hidden role="group" aria-label="Filter displayed deadlines"><button type="button" data-sd-filter="all" aria-pressed="true">All</button><button type="button" data-sd-filter="upcoming" aria-pressed="false">Upcoming</button><button type="button" data-sd-filter="overdue" aria-pressed="false">Overdue</button></div>{% endif %}
+        {% for item in dashboard.deadlines %}<article class="sd-entry sd-deadline{% if item.overdue %} sd-deadline-overdue{% endif %}" data-sd-deadline="{{ 'overdue' if item.overdue else 'upcoming' }}"><div><div class="sd-deadline-meta"><span class="sd-tag{% if item.overdue %} sd-danger{% endif %}">{{ 'Overdue' if item.overdue else 'Due ' ~ item.local_deadline.strftime('%d %b') }}</span><span class="sd-duration">{{ duration(item.remaining_minutes) }}</span></div><h3>{{ item.title }}</h3><p>{{ item.local_deadline.strftime('%d %b %Y · %H:%M') }} · {{ item.remaining_minutes }}m remaining</p></div>{% if item.main_task_id is defined %}<a class="sd-small-link" href="{{ url_for('tasks.detail',main_task_id=item.main_task_id) }}" aria-label="View {{ item.title }}">{{ icon('arrow') }}</a>{% endif %}</article>{% else %}<div class="sd-empty">{{ icon('check') }}<h3>No unfinished tasks with deadlines</h3><p>There are no unfinished tasks with deadlines to display.</p><a href="{{ url_for('tasks.index') }}">Manage academic tasks &rarr;</a></div>{% endfor %}
+        <p class="sd-no-match" data-sd-deadline-empty role="status" hidden>No displayed deadlines match your filters.</p>
+      </section>
+    </div>
+  </section>
+  <section class="sd-card sd-quick"><div class="sd-heading"><div><h2>Quick actions</h2><p>Open the tools you use most.</p></div></div><div class="sd-actions">
+    {% for label,desc,endpoint,kind in [('Availability','Manage your study windows','availability.workspace_entry','calendar'),('Academic tasks','Organise your work','tasks.index','book'),('Dependencies','Review prerequisites','dependencies.index','branch'),('Pending study reviews','Confirm recorded progress','study_progress.index','review'),('Study history','Review study activity','study_history.index','history'),('What-if simulator','Compare without applying','what_if.workspace_entry','spark'),('Recommendations','Optional premium insights','recommendations.index','bolt')] %}
+    <a href="{{ url_for(endpoint) }}"><span class="sd-action-icon">{{ icon(kind) }}</span><strong>{{ label }}</strong><span>{{ desc }}</span><span class="sd-action-arrow">{{ icon('arrow') }}</span></a>{% endfor %}
+  </div></section>
+  <section aria-label="Planning periods" class="sd-periods"><div class="sd-heading"><div><h2>Your academic calendars</h2><p>{{ dashboard.calendars|length }} current planning {{ 'period' if dashboard.calendars|length == 1 else 'periods' }}</p></div><a class="sd-outline" href="{{ url_for('planning.index') }}">All plans {{ icon('arrow') }}</a></div>
+    {% for period in dashboard.calendars %}<article class="sd-card sd-period{% if period.version_id is not none %} sd-period-approved{% endif %}"><div class="sd-heading"><div><div class="sd-period-title"><h3>{{ period.start_date }} – {{ period.end_date }}</h3>{% if period.version_id is not none %}<span class="sd-tag sd-approved">Approved</span><span class="sd-tag">Version {{ period.version_number }}</span>{% else %}<span class="sd-tag sd-neutral">No approved schedule</span>{% endif %}</div><p>{{ period.period_status|title }} planning period</p></div><a class="sd-outline" href="{{ url_for('schedules.index',period_id=period.period_id) }}">Open academic calendar {{ icon('arrow') }}</a></div>
+      {% if period.version_id is not none %}{% if period.needs_recovery %}<p class="sd-warning" role="status">{{ icon('warning') }} Your academic data has changed. This approved schedule needs recovery.</p>{% endif %}
+      <div class="sd-period-metrics">{% for label,value in [('Originally scheduled focus',duration(period.summary.get('scheduled_focus_minutes',0))),('Originally unscheduled work',duration(period.summary.get('unscheduled_focus_minutes',0))),('Upcoming study sessions',period.upcoming_sessions),('Original reserve capacity',duration(period.summary.get('capacity',{}).get('reserve_minutes',0)))] %}<div><span>{{ label }}</span><strong>{{ value }}</strong></div>{% endfor %}</div>
+      <div class="sd-risk-row"><h4>Deadline risks at schedule generation</h4>{% set risks=period.summary.get('risk_counts',{}) %}<div class="sd-risks">{% for key,label in [('ON_TRACK','On track'),('AT_RISK','At risk'),('OVERDUE','Overdue'),('UNRESOLVED','Unresolved')] %}<span class="sd-tag{% if key != 'ON_TRACK' and risks.get(key,0) %} sd-danger{% elif key == 'ON_TRACK' %} sd-approved{% endif %}">{{ label }}: {{ risks.get(key,0) }}</span>{% endfor %}</div></div>
+      {% else %}<p>No approved schedule yet.</p><a class="sd-text-link" href="{{ url_for('planning.detail',period_id=period.period_id) }}">Review planning settings {{ icon('arrow') }}</a>{% endif %}
+    </article>{% else %}<div class="sd-card sd-empty"><h3>No current planning periods</h3><p>Create a planning period to begin scheduling.</p><a href="{{ url_for('planning.index') }}">Create a plan &rarr;</a></div>{% endfor %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/academic_dashboard_v7.js') }}" defer></script>{% endblock %}

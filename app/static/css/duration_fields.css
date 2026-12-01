@@ -1,0 +1,8 @@
+/* Shared duration inputs; preserve existing theme variables. */
+.sw-duration-host { min-width: 0; max-width: 100%; display:grid; gap:8px; }
+.sw-duration-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; width:100%; max-width:420px; margin-block:8px; min-width:0; }
+.sw-duration-pair > label { display:grid !important; grid-template-columns:1fr !important; gap:6px !important; align-content:start; padding:0 !important; margin:0 !important; min-width:0; border:0 !important; background:none !important; box-shadow:none !important; }
+.sw-duration-pair input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; margin:0 !important; }
+.sw-duration-pair span { font-size:.85rem; font-weight:600; }
+.sw-duration-pair[hidden],input[data-sw-duration][type=hidden] { display:none !important; }
+@media(max-width:340px){.sw-duration-pair{grid-template-columns:1fr;}}

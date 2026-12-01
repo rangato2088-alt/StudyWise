@@ -1,0 +1,15 @@
+/* Shared StudyWise brand + authenticated account display. */
+.auth-header .sw-brand-v4{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;line-height:1.15;text-decoration:none;min-width:0;color:var(--text-primary)}
+.auth-header .sw-brand-logo{width:44px;height:44px;object-fit:contain;border-radius:11px;background:#eff0fb;border:1px solid #e0e3f4;flex:none;display:block;box-shadow:0 3px 10px #312e8112}
+.sw-brand-word{font-weight:800;letter-spacing:-.045em;white-space:nowrap;font-size:clamp(1.1rem,2vw,1.4rem)}
+.sw-brand-word>span{color:#a85d09}
+html[data-theme=dark] .sw-brand-word>span{color:#fbbf24}
+.auth-header .sw-account-chip{display:flex;align-items:center;gap:10px;min-width:0;max-width:min(260px,100%);padding:6px 10px 6px 6px;background:var(--surface);color:var(--text-primary);border:1px solid var(--v3-line,var(--border));border-radius:13px;box-shadow:0 2px 8px #0f172a08;flex:0 1 auto}
+.auth-header .sw-account-avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:.82rem;font-weight:800;line-height:1;letter-spacing:.02em}
+.sw-account-copy{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.25}
+.sw-account-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;font-weight:750;max-width:190px}
+.sw-account-caption{color:var(--text-secondary);font-size:.69rem;white-space:nowrap}
+@media(min-width:901px){.sw-workspace .auth-header{gap:12px}.auth-header .sw-account-chip{margin-left:4px}}
+@media(max-width:900px){.auth-header .sw-account-chip{margin-left:auto}.auth-header .sw-account-name{max-width:160px}}
+@media(max-width:600px){.auth-header .sw-brand-logo{width:38px;height:38px}.auth-header .sw-account-chip{max-width:100%;margin-left:auto}.auth-header .sw-account-name{max-width:100%;overflow-wrap:anywhere;white-space:normal}.auth-header .sw-account-avatar{width:34px;height:34px}.sw-workspace .auth-header .sw-v3-header-actions button span{display:none}.auth-header .sw-account-copy{max-width:calc(100vw - 100px)}.sw-workspace .auth-header .sw-account-chip{flex:0 1 auto}.auth-header .theme-switcher{flex:none}}
+@media print{.sw-account-chip{display:none!important}}

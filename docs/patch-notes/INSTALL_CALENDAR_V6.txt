@@ -1,0 +1,15 @@
+StudyWise Academic Calendar UI V6
+
+Prerequisites: StudyWise source and existing updates through What-if V5.1. Stop the Flask server and back up app and tests before extracting this ZIP into the project root. No new libraries or database migration.
+
+What changed: academic calendar index, scoped V6 template/styles/scripts, planning shortcut copy, new template tests and existing restore interface tests updated to open the history dialog first. Previous proposal and What-if calendar comparison templates remain unchanged. All live actions use existing routes, server conditions and CSRF forms. History dialogs are progressively enhanced: if JavaScript or native dialogs are unavailable, history remains inline. Month overview is a local read-only filter of the server-rendered approved blocks, not a new scheduling engine. Today uses the browser date, as in the prior calendar. Search matches displayed task/session titles.
+
+Windows PowerShell from the project root:
+.\.venv\Scripts\python.exe -m pytest tests/browser/test_ui_calendar_v6.py tests/browser/test_ui_calendar_workspace.py tests/browser/test_ui_workspace_shell.py -q -x
+.\.venv\Scripts\python.exe -m pytest tests/browser/test_schedule_restore_interface.py tests/browser/test_calendar_lock_browser.py tests/browser/test_calendar_timer_browser.py -q -x
+.\.venv\Scripts\python.exe -m pytest tests -q -x
+.\.venv\Scripts\python.exe run.py
+
+Open http://127.0.0.1:5000/schedules/ and choose a planning period. Hard refresh once. Check history popups, Escape/backdrop, View proposal, restoration proposal generation (do not approve unless intended), filters, month date drilldown, start/lock actions and mobile/dark layouts.
+
+Validation: 32 isolated template tests passed (5 new), JavaScript syntax checked, Chromium checks against rendered synthetic data passed. No live Flask/MySQL integration was run here.

@@ -1,0 +1,107 @@
+
+.progress-options {
+    display: grid;
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.timer-panel .progress-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--timer-border);
+    border-radius: 13px;
+    cursor: pointer;
+    margin: 0;
+}
+
+.progress-option:has(input:checked) {
+    border-color: #7950bd;
+    background: rgba(121, 80, 189, 0.09);
+}
+
+.progress-option input {
+    accent-color: #7950bd;
+    margin-top: 4px;
+}
+
+.progress-option div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.progress-option span {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    opacity: 0.8;
+}
+
+.progress-workload {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border-radius: 13px;
+    background: rgba(121, 80, 189, 0.08);
+    margin: 22px 0;
+}
+
+.progress-workload strong {
+    color: #7950bd;
+    font-size: 26px;
+    overflow-wrap: anywhere;
+}
+
+.progress-help {
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: 0.8;
+}
+
+#remaining-work-section {
+    margin: 24px 0;
+}
+
+#remaining-work-section[hidden] {
+    display: none;
+}
+
+#remaining_minutes,
+#student_note {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--timer-border);
+    border-radius: 10px;
+    font: inherit;
+    background: transparent;
+    color: inherit;
+}
+
+#student_note {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.progress-note {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.timer-page a.timer-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+#remaining_minutes:focus-visible,
+#student_note:focus-visible,
+.progress-option input:focus-visible {
+    outline: 3px solid #a68bd3;
+    outline-offset: 3px;
+}

@@ -1,0 +1,290 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+My Subjects | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/planning.css') }}"
+>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/availability.css') }}"
+>
+
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/subjects.css') }}"
+>
+
+<div class="planning-container availability-page subjects-page">
+
+    <!-- PAGE HEADER -->
+
+    <header class="availability-header">
+
+        <div>
+
+            <h1>My subjects</h1>
+
+            <p>
+                Organise your academic subjects
+                in one convenient place.
+            </p>
+
+        </div>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+
+    <!-- ADD NEW SUBJECT -->
+
+    <section class="planning-card subject-create-card">
+
+        <h2>Add a new subject</h2>
+
+        <p>
+            Create subjects to organise your
+            academic tasks and study schedule.
+        </p>
+
+        <form
+            id="subject-create-form"
+            method="POST"
+            action="{{ url_for('subjects.create') }}"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <label for="subject_name">
+                Subject name
+            </label>
+
+            <input
+                type="text"
+                id="subject_name"
+                name="subject_name"
+                placeholder="e.g. Data Structures and Algorithms"
+                maxlength="120"
+                value="{{ form_data.get('subject_name', '') }}"
+                required
+            >
+
+            <p>
+                Maximum 120 characters.
+            </p>
+
+            <button
+                type="submit"
+                class="availability-primary-button"
+            >
+                + Add subject
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- SUBJECT SUMMARY -->
+
+    <section class="planning-card subject-summary-card">
+
+        <h2>Subject overview</h2>
+
+        <div class="availability-capacity-grid">
+
+            <div class="subject-statistic">
+
+                <h3>Registered subjects</h3>
+
+                <strong class="availability-total">
+
+                    {{ subjects | length }}
+
+                </strong>
+
+            </div>
+
+            <div class="subject-statistic">
+
+                <h3>Academic organisation</h3>
+
+                <p>
+                    Group your academic work
+                    by subject.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- EXISTING SUBJECTS -->
+
+    <section class="planning-card subject-list-card">
+
+        <h2>Your subjects</h2>
+
+        {% if subjects %}
+
+        <p>
+
+            {{ subjects | length }}
+
+            {% if subjects | length == 1 %}
+
+                registered subject
+
+            {% else %}
+
+                registered subjects
+
+            {% endif %}
+
+        </p>
+
+        <div class="availability-rule-list subject-list">
+
+            {% for subject in subjects %}
+
+            <article class="availability-rule subject-item">
+
+                <!-- SUBJECT DETAILS -->
+
+                <div class="availability-rule-details">
+
+                    <h3>
+
+                        {{ subject.subject_name }}
+
+                    </h3>
+
+                    <p>Academic subject</p>
+
+                </div>
+
+
+                <!-- SUBJECT ACTIONS -->
+
+                <div class="availability-rule-actions">
+
+                    <!-- EDIT SUBJECT -->
+
+                    <a
+                        href="{{ url_for('subjects.edit', subject_id=subject.subject_id) }}"
+                        class="availability-secondary-button subject-edit-button"
+                    >
+                        Edit
+                    </a>
+
+
+                    <!-- DELETE SUBJECT -->
+
+                    <form
+                        method="POST"
+                        class="subject-delete-form"
+                        action="{{ url_for('subjects.delete', subject_id=subject.subject_id) }}"
+                        onsubmit="return confirm('Are you sure you want to delete this subject?');"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button
+                            type="submit"
+                            class="availability-delete-button"
+                        >
+                            Delete
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <!-- EMPTY STATE -->
+
+        <div class="availability-empty subject-empty">
+
+            <h3>No subjects added yet.</h3>
+
+            <p>
+                Add your first academic subject
+                using the form above.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- IMPORTANT INFORMATION -->
+
+    <section class="planning-card subject-information-card">
+
+        <h2>Managing your subjects</h2>
+
+        <p>
+            Your subjects will help you organise
+            assignments, examinations and other
+            academic tasks.
+        </p>
+
+        <p>
+            Subjects associated with existing
+            academic tasks cannot be deleted.
+            This protects your academic records.
+        </p>
+
+    </section>
+
+
+    <!-- NAVIGATION -->
+
+    <a
+        href="{{ request.script_root }}/academic-dashboard/"
+        class="availability-back-link"
+    >
+        Back to academic dashboard
+    </a>
+
+</div>
+
+
+<script
+    src="{{ url_for('static', filename='js/subjects.js') }}"
+    defer
+></script>
+
+{% endblock %}

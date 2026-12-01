@@ -1,0 +1,91 @@
+
+{% extends "base.html" %}
+
+{% from "tasks/_fields.html" import styles, category, workload %}
+
+{% block title %}
+Edit Study Workload | StudyWise
+{% endblock %}
+
+{% block content %}
+
+{{ styles() }}
+
+<div class="planning-container availability-page subjects-page tasks-page">
+
+    <header class="availability-header">
+
+        <h1>Edit study workload</h1>
+
+        <p>{{ task.title }}</p>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+    <section class="planning-card">
+
+        <h2>
+
+            {{ unit.subtask_title or task.title }}
+
+        </h2>
+
+        <form method="post"
+              class="task-form"
+              action="{{ url_for('tasks.edit_unit', main_task_id=task.main_task_id, task_id=unit.task_id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            {% if unit.unit_kind == 'SUBTASK' %}
+
+                <label for="subtask_title">Subtask title</label>
+
+                <input type="text"
+                       id="subtask_title"
+                       name="subtask_title"
+                       maxlength="240"
+                       value="{{ form_data.get('subtask_title', '') }}"
+                       required>
+
+                {{ category(
+                    task_types,
+                    form_data.get('task_type_id', ''),
+                    form_data.get('other_task_type_name', ''),
+                    inherit=true
+                ) }}
+
+            {% endif %}
+
+            {{ workload(form_data) }}
+
+            <button type="submit"
+                    class="availability-primary-button">
+
+                Save changes
+
+            </button>
+
+        </form>
+
+    </section>
+
+    <a class="availability-back-link"
+       href="{{ url_for('tasks.detail', main_task_id=task.main_task_id) }}">
+
+        Cancel and return
+
+    </a>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/tasks.js') }}"
+        defer></script>
+
+{% endblock %}

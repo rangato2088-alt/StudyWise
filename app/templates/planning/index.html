@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+{% from "shared/planning_tools.html" import planning_tools %}
+
+{% block title %}
+Academic Planning | StudyWise
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/planning.css') }}">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/planning_tools.css') }}">
+<div class="planning-container sw-planning-hub">
+
+    <header class="planning-header">
+
+        <div class="planning-eyebrow">
+            ACADEMIC PLANNING
+        </div>
+
+        <h1>Plan your success.</h1>
+
+        <p>
+            Organise your academic workload and
+            take control of your study time.
+        </p>
+
+        <a class="planning-button planning-primary"
+           href="{{ url_for('planning.create') }}">
+
+            + Create Planning Period
+
+        </a>
+
+    </header>
+
+    {% if active_period %}
+
+    <section class="planning-card">
+
+        <span class="planning-status status-active">
+            ACTIVE PERIOD
+        </span>
+
+        <h2>Your current academic plan</h2>
+
+        <p>
+            {{ active_period.start_date.strftime('%d %b %Y') }}
+            —
+            {{ active_period.end_date.strftime('%d %b %Y') }}
+        </p>
+
+        <a class="planning-button planning-primary"
+           href="{{ url_for('planning.detail',
+                    period_id=active_period.period_id) }}">
+
+            Open Current Plan
+
+        </a>
+
+    </section>
+
+    {% endif %}
+
+    <section class="planning-section" id="sw-simulations">
+
+        <h2>Your planning periods</h2>
+
+        {% if periods %}
+
+        <div class="planning-grid sw-period-grid">
+
+            {% for period in periods %}
+
+            <article class="planning-card">
+
+                <span class="planning-status
+                    status-{{ period.period_status|lower }}">
+
+                    {{ period.period_status }}
+
+                </span>
+
+                <h3>
+                    {{ period.start_date.strftime('%d %b') }}
+                    —
+                    {{ period.end_date.strftime('%d %b %Y') }}
+                </h3>
+
+                <p>
+                    Duration:
+                    {{ (period.end_date - period.start_date).days + 1 }}
+                    days
+                </p>
+
+                <p>
+                    Normal allocation:
+                    {{ period.allocation_percent }}%
+                </p>
+
+                <p>
+                    Reserve:
+                    {{ 100 - period.allocation_percent }}%
+                </p>
+
+                <a class="planning-button planning-secondary"
+                   href="{{ url_for('planning.detail',
+                            period_id=period.period_id) }}">
+
+                    View Planning Period
+
+                </a>
+                {% if period.period_status != 'CLOSED' %}
+                {{ planning_tools(period, compact=true) }}
+                {% endif %}
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="planning-card planning-empty">
+
+            <div class="planning-empty-icon">
+                📅
+            </div>
+
+            <h3>Start your academic journey</h3>
+
+            <p>
+                You have not created a planning period yet.
+                Create your first plan to get started.
+            </p>
+
+            <a class="planning-button planning-primary"
+               href="{{ url_for('planning.create') }}">
+
+                Create Your First Plan
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <a class="planning-back"
+       href="{{ request.script_root }}/academic-dashboard/">
+
+        ← Back to academic dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}
