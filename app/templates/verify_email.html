@@ -1,0 +1,206 @@
+{% extends "base.html" %} {% block title %}Verify Email | StudyWise{% endblock
+%} {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding_workspace.css') }}">
+
+
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/auth.css') }}"
+/>
+
+<div class="verification-container">
+  <section class="verification-card animate-in">
+    <!-- Registration progress -->
+
+    <div class="registration-progress" aria-label="Registration progress">
+      <div class="progress-step completed">
+        <span class="step-number">✓</span>
+        <span>Account</span>
+      </div>
+
+      <span class="progress-line completed"></span>
+
+      <div class="progress-step current" aria-current="step">
+        <span class="step-number">2</span>
+        <span>Verify</span>
+      </div>
+
+      <span class="progress-line"></span>
+
+      <div class="progress-step">
+        <span class="step-number">3</span>
+        <span>Setup</span>
+      </div>
+    </div>
+
+    <!-- Verification illustration -->
+
+    <div class="verification-icon">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+
+        <path d="M2 6l10 7 10-7" />
+
+        <circle cx="18" cy="18" r="5" fill="var(--surface)" />
+
+        <path d="M15.5 18l1.5 1.5 3-3" />
+      </svg>
+    </div>
+
+    <!-- Verification instructions -->
+
+    <h1 class="verification-title">Check your inbox</h1>
+
+    <p class="verification-description">
+      Enter your six-digit email verification code.
+    </p>
+
+    <span class="verification-email">
+      {{ email | default("student@example.com") }}
+    </span>
+
+    <!-- OTP verification form -->
+
+    <form
+      id="verification-form"
+      method="post"
+      action="{{ url_for('auth.verify_email') }}"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <input type="hidden" name="otp" id="otp-value" />
+
+      <div
+        class="otp-group"
+        role="group"
+        aria-label="Six-digit verification code"
+      >
+        {% for digit in range(6) %}
+
+        <input
+          type="text"
+          class="otp-input"
+          inputmode="numeric"
+          maxlength="1"
+          pattern="[0-9]"
+          autocomplete="{{ 'one-time-code' if digit == 0 else 'off' }}"
+          aria-label="Digit {{ digit + 1 }}"
+          required
+        />
+
+        {% endfor %}
+      </div>
+
+      <p id="otp-message" class="otp-message" aria-live="polite"></p>
+
+      <button
+        type="submit"
+        id="verify-button"
+        class="btn-primary auth-submit"
+        disabled
+      >
+        Verify email
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14 M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    </form>
+
+    <!-- OTP expiry information -->
+
+    <div class="otp-expiry">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+
+      <span> Your code expires after 5 minutes. </span>
+    </div>
+
+    <!-- Resend verification code -->
+
+    <div class="resend-section">
+      <p>Didn't receive the code?</p>
+
+      <form
+        id="resend-form"
+        method="post"
+        action="{{ url_for('auth.resend_otp') }}"
+      >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <button
+          type="submit"
+          id="resend-button"
+          class="resend-button"
+          {%
+          if
+          resend_remaining
+          is
+          defined
+          %}
+          data-remaining="{{ resend_remaining }}"
+          {%
+          endif
+          %}
+          disabled
+        >
+          Resend verification code
+        </button>
+      </form>
+
+      <p id="resend-countdown" class="resend-countdown" aria-live="polite"></p>
+    </div>
+
+    <!-- Security note -->
+
+    <div class="security-note">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 3l8 3v6c0 5-8 9-8 9
+                         s-8-4-8-9V6z"
+        />
+
+        <path d="M8 12l3 3 5-6" />
+      </svg>
+
+      Protected email verification
+    </div>
+  </section>
+</div>
+
+{% endblock %} {% block scripts %}
+
+<script
+  src="{{ url_for('static', filename='js/verification.js') }}"
+  defer
+></script>
+
+{% endblock %}
