@@ -1,0 +1,499 @@
+
+{% extends "base.html" %}
+
+{% from "tasks/_fields.html" import styles, rating, category, workload %}
+
+{% block title %}
+{{ 'Edit Academic Task' if task else 'Create Academic Task' }} | StudyWise
+{% endblock %}
+
+{% block content %}
+
+{{ styles() }}
+
+{% set selected_kind = form_data.get('task_kind', 'STANDALONE') %}
+
+<div class="planning-container availability-page subjects-page tasks-page">
+
+    <header class="availability-header">
+
+        <h1>
+
+            {{ 'Edit academic task' if task else 'Create academic task' }}
+
+        </h1>
+
+        <p>
+            Enter your academic workload details.
+        </p>
+
+    </header>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_workspace.css') }}">
+<nav class="sw-academic-nav" aria-label="Academic management">
+<a href="{{ url_for('tasks.index') }}" {% if request.blueprint == 'tasks' %}aria-current="page"{% endif %}>Academic tasks</a>
+<a href="{{ url_for('subjects.index') }}" {% if request.blueprint == 'subjects' %}aria-current="page"{% endif %}>Subjects</a>
+<a href="{{ url_for('dependencies.index') }}" {% if request.blueprint == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>
+</nav>
+
+    <form method="post"
+          id="academic-task-form"
+          class="task-form"
+          action="{{ url_for('tasks.edit', main_task_id=task.main_task_id) if task else url_for('tasks.create') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <section class="planning-card">
+
+            <h2>Basic information</h2>
+
+            <label for="title">Task title</label>
+
+            <input type="text"
+                   id="title"
+                   name="title"
+                   maxlength="240"
+                   value="{{ form_data.get('title', '') }}"
+                   placeholder="e.g. Complete PDSA coursework"
+                   required>
+
+            <label for="subject_id">Subject</label>
+
+            <select id="subject_id" name="subject_id">
+
+                <option value="">No subject</option>
+
+                {% for subject in subjects %}
+
+                <option value="{{ subject.subject_id }}"
+
+                    {% if form_data.get('subject_id') | string
+                        == subject.subject_id | string %}
+
+                        selected
+
+                    {% endif %}>
+
+                    {{ subject.subject_name }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <a href="{{ url_for('subjects.index') }}"
+               class="availability-back-link">
+
+                Manage subjects
+
+            </a>
+
+            {{ category(
+                task_types,
+                form_data.get('task_type_id', ''),
+                form_data.get('other_task_type_name', '')
+            ) }}
+
+            <label for="notes">Notes (optional)</label>
+
+            <textarea id="notes"
+                      name="notes"
+                      rows="4">{{ form_data.get('notes', '') }}</textarea>
+
+        </section>
+
+
+        <section class="planning-card">
+
+            <h2>Deadline and importance</h2>
+
+            <label for="deadline">Deadline (optional)</label>
+
+            <input type="datetime-local"
+                   id="deadline"
+                   name="deadline"
+                   value="{{ form_data.get('deadline', '') }}"
+                   step="60">
+
+            <p class="task-help">
+
+                Timezone: {{ student_timezone }}
+
+            </p>
+
+            {{ rating(
+                'importance',
+                'Importance',
+                form_data.get('importance', 3)
+            ) }}
+
+        </section>
+
+
+        {% if not task %}
+
+        <section class="planning-card">
+
+            <h2>Task structure</h2>
+
+            <fieldset class="task-kind-options">
+
+                <legend>Select task structure</legend>
+
+                <label>
+
+                    <input type="radio"
+                           name="task_kind"
+                           value="STANDALONE"
+                           {% if selected_kind != 'GROUP' %}
+                               checked
+                           {% endif %}>
+
+                    Standalone task
+
+                </label>
+
+                <label>
+
+                    <input type="radio"
+                           name="task_kind"
+                           value="GROUP"
+                           {% if selected_kind == 'GROUP' %}
+                               checked
+                           {% endif %}>
+
+                    Group task with subtasks
+
+                </label>
+
+            </fieldset>
+
+
+            <fieldset id="standalone-fields"
+                      {% if selected_kind == 'GROUP' %}
+                          hidden disabled
+                      {% endif %}>
+
+                <legend>Study workload</legend>
+
+                {{ workload(form_data) }}
+
+            </fieldset>
+
+
+            <fieldset id="group-fields"
+                      {% if selected_kind != 'GROUP' %}
+                          hidden disabled
+                      {% endif %}>
+
+                <legend>Group task subtasks</legend>
+
+                <div id="subtask-list">
+
+                    {% if form_data.getlist is defined %}
+
+                        {% set titles = form_data.getlist('subtask_title[]') %}
+
+                        {% set totals = form_data.getlist('subtask_minutes[]') %}
+
+                        {% set difficulties = form_data.getlist('subtask_difficulty[]') %}
+
+                        {% set splitting = form_data.getlist('subtask_splitting[]') %}
+
+                        {% for title in titles %}
+
+                        {% set i = loop.index0 %}
+                        {% set total = totals[i] | int if i < totals | length else 60 %}
+
+                        <div class="subtask-row">
+
+                            <div class="task-field-group task-field-span-2">
+
+                                <label>
+                                    Subtask title
+                                    <input type="text"
+                                           name="subtask_title[]"
+                                           value="{{ title }}"
+                                           maxlength="240"
+                                           required>
+                                </label>
+
+                            </div>
+
+                            <div class="task-field-group task-field-span-2 task-time-field"
+                                 data-duration-field>
+
+                                <label>
+                                    Focus time
+                                </label>
+
+                                <input type="hidden"
+                                       name="subtask_minutes[]"
+                                       value="{{ total }}"
+                                       data-duration-total>
+
+                                <div class="task-duration-inputs">
+
+                                    <label class="task-inline-field">
+                                        <span>Hours</span>
+                                        <input type="number"
+                                               name="subtask_hours[]"
+                                               value="{{ total // 60 }}"
+                                               min="0"
+                                               max="71582788"
+                                               step="1"
+                                               inputmode="numeric"
+                                               data-duration-hours
+                                               required>
+                                    </label>
+
+                                    <label class="task-inline-field">
+                                        <span>Minutes</span>
+                                        <input type="number"
+                                               name="subtask_extra_minutes[]"
+                                               value="{{ total % 60 }}"
+                                               min="0"
+                                               max="59"
+                                               step="1"
+                                               inputmode="numeric"
+                                               data-duration-minutes
+                                               required>
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                            <div class="task-field-group">
+
+                                <label>
+                                    Difficulty
+                                    <select name="subtask_difficulty[]">
+
+                                        {% for n in range(1, 6) %}
+
+                                        <option value="{{ n }}"
+                                            {% if i < difficulties | length and difficulties[i] == n | string %}
+                                                selected
+                                            {% endif %}>
+
+                                            {{ n }} - {{ ['Very low','Low','Medium','High','Very high'][n-1] }}
+
+                                        </option>
+
+                                        {% endfor %}
+
+                                    </select>
+                                </label>
+
+                            </div>
+
+                            <div class="task-field-group">
+
+                                <label>
+                                    Allow study session splitting
+                                    <select name="subtask_splitting[]">
+
+                                        <option value="yes"
+                                            {% if i >= splitting | length or splitting[i] == 'yes' %}
+                                                selected
+                                            {% endif %}>
+                                            Yes
+                                        </option>
+
+                                        <option value="no"
+                                            {% if i < splitting | length and splitting[i] == 'no' %}
+                                                selected
+                                            {% endif %}>
+                                            No
+                                        </option>
+
+                                    </select>
+                                </label>
+
+                            </div>
+
+                            <button type="button"
+                                    class="availability-delete-button remove-subtask">
+
+                                Remove subtask
+
+                            </button>
+
+                        </div>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                </div>
+
+                <button type="button"
+                        id="add-subtask"
+                        class="availability-secondary-button">
+
+                    + Add subtask
+
+                </button>
+
+                <div class="task-workload-preview">
+
+                    <p>Total focus time</p>
+
+                    <strong id="group-workload">0h 00m</strong>
+
+                </div>
+
+            </fieldset>
+
+        </section>
+
+        {% else %}
+
+        <section class="planning-card">
+
+            <h2>Task structure</h2>
+
+            <p>{{ task.task_kind | title }}</p>
+
+            <p>
+                Edit individual study workloads
+                from the task details page.
+            </p>
+
+        </section>
+
+        {% endif %}
+
+        <button type="submit"
+                class="availability-primary-button">
+
+            {{ 'Save changes' if task else 'Create academic task' }}
+
+        </button>
+
+    </form>
+
+    <a class="availability-back-link"
+       href="{{ url_for('tasks.detail', main_task_id=task.main_task_id) if task else url_for('tasks.index') }}">
+
+        Cancel and return
+
+    </a>
+
+</div>
+
+<template id="subtask-template">
+
+    <div class="subtask-row">
+
+        <div class="task-field-group task-field-span-2">
+
+            <label>
+                Subtask title
+                <input type="text"
+                       name="subtask_title[]"
+                       maxlength="240"
+                       required>
+            </label>
+
+        </div>
+
+        <div class="task-field-group task-field-span-2 task-time-field"
+             data-duration-field>
+
+            <label>
+                Focus time
+            </label>
+
+            <input type="hidden"
+                   name="subtask_minutes[]"
+                   value="60"
+                   data-duration-total>
+
+            <div class="task-duration-inputs">
+
+                <label class="task-inline-field">
+                    <span>Hours</span>
+                    <input type="number"
+                           name="subtask_hours[]"
+                           value="1"
+                           min="0"
+                           max="71582788"
+                           step="1"
+                           inputmode="numeric"
+                           data-duration-hours
+                           required>
+                </label>
+
+                <label class="task-inline-field">
+                    <span>Minutes</span>
+                    <input type="number"
+                           name="subtask_extra_minutes[]"
+                           value="0"
+                           min="0"
+                           max="59"
+                           step="1"
+                           inputmode="numeric"
+                           data-duration-minutes
+                           required>
+                </label>
+
+            </div>
+
+        </div>
+
+        <div class="task-field-group">
+
+            <label>
+                Difficulty
+                <select name="subtask_difficulty[]">
+
+                    {% for n in range(1, 6) %}
+
+                    <option value="{{ n }}"
+                            {% if n == 3 %}selected{% endif %}>
+
+                        {{ n }} - {{ ['Very low','Low','Medium','High','Very high'][n-1] }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+            </label>
+
+        </div>
+
+        <div class="task-field-group">
+
+            <label>
+                Allow study session splitting
+                <select name="subtask_splitting[]">
+
+                    <option value="yes">Yes</option>
+
+                    <option value="no">No</option>
+
+                </select>
+            </label>
+
+        </div>
+
+        <button type="button"
+                class="availability-delete-button remove-subtask">
+
+            Remove subtask
+
+        </button>
+
+    </div>
+
+</template>
+
+<script src="{{ url_for('static', filename='js/tasks.js') }}"
+        defer></script>
+
+{% endblock %}
